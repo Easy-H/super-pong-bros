@@ -1,40 +1,24 @@
+# Super Pong Bros
 
-## 개요
-- 벽돌깨기와 슈팅 게임을 융합한 게임입니다.  
-- [🎮 itch-io에서 플레이](https://easy-h.itch.io/superpongbros)
-- [🎮 Github Pages에서 플레이](https://easy-h.github.io/super-pong-bros)
+벽돌깨기와 슈팅을 결합한 Unity 게임입니다. 포인터를 움직여 플레이어를 조작하고, 공을 받아쳐 적을 공격합니다.
 
-## 개발 환경
-- 게임 엔진: Unity 6000.3.11f1
-- 데이터베이스: Firebase Realtime Database
+[itch.io에서 플레이](https://easy-h.itch.io/superpongbros) · [GitHub Pages에서 플레이](https://easy-h.github.io/super-pong-bros)
 
-## 계획
-- [x] 기본 플레이 구현
-	- [x] 터치한 위치의 x 좌표로 플레이어 이동
-  	- [x] 적, 벽, 플레이어와의 ball 상호작용(벽돌깨기)
-  	- [x] 랜덤한 위치에서 적 출현  
-- [x] 체력 시스템
-    - [x] 적의 총알에 닿을 때 체력 감소
-    - [x] 모든 ball을 떨어트렸을 때 체력 감소
-    - [x] 체력 감소시 ball 추가
-- [x] 페이즈 시스템
-	- [x] 페이즈에 따라 다른 적 출현
-  	- [ ] 페이즈 끝에 보스 적 출현
-    	- [ ] 보스 적 
-- [x] 스코어 보드
-	- [x] 점수 Firebase와 연동
-    	- [x] WebGL 빌드와 Firebase 연동
-    	- [x] Android 앱과 Firebase 연동 
-- [ ] 아이템
-	- [ ] 체력 아이템
-  	- [ ] ball 추가
-  	- [ ] 보호막
-  	- [ ] 일정 시간 무적 아이템
-- [ ] 스킬
+## 에디터에서 실행
 
-## 라이선스
-- MIT 라이센스에 따라 배포됩니다.
-- 자세한 내용은 LICENSE를 참고해주세요
+1. Unity Hub에서 Unity **6000.3.11f1**을 설치합니다.
+2. Unity Hub에 저장소 안의 `Break Out/` 폴더를 프로젝트로 추가하고 엽니다.
+3. 에셋 가져오기가 끝나면 Project 창에서 `Assets/Scenes/Play.unity`를 열고 **Play**를 누릅니다. 이 씬은 현재 빌드 설정에도 등록되어 있습니다.
+4. Game 뷰에서 포인터를 움직여 플레이어의 이동을 확인합니다.
 
-## 연락
-- skysea001010@gmail.com
+## 프로젝트 문서
+
+- [개발 가이드](docs/development.md) — 씬과 스크립트 구조, 페이즈 데이터, Firebase 연동, 수동 확인 항목
+- [WebGL 빌드 및 배포](docs/webgl.md) — 로컬 확인, 빌드, GitHub Pages 배포
+- [개발 계획](docs/roadmap.md) — 기존 README의 개발 체크리스트
+
+## 라이선스 및 연락처
+
+프로젝트 라이선스는 [MIT](LICENSE)입니다. 포함된 외부 에셋의 라이선스와 출처 표기는 각 에셋에 동봉된 파일을 참고하세요.
+
+문의는 skysea001010@gmail.com으로 보내주세요.

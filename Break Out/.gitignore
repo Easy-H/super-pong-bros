@@ -8,7 +8,8 @@
 /[Bb]uild/
 /[Bb]uilds/
 /[Ll]ogs/
-/GooglePackages/
+/GooglePackages/*
+!/GooglePackages/*.tgz
 /[Mm]emoryCaptures/
 */_ExternalAsset/
 */_Firebase/Firebase/Plugins/x86_64/
