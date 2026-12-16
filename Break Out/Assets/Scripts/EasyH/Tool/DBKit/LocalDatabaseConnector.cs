@@ -165,7 +165,7 @@ namespace EasyH.Tool.DBKit {
 
         public void Callback(IDictionary<K, T> data)
         {
-            foreach (KeyValuePair<Action<T>, ISet<K>> callback in _recordCallback)
+            foreach (var callback in _recordCallback)
             {
                 foreach (K idx in callback.Value)
                 {
@@ -184,7 +184,7 @@ namespace EasyH.Tool.DBKit {
         public void Fallback(string msg)
         {
 
-            foreach (KeyValuePair<Action<T>, ISet<K>> callback in _recordCallback)
+            foreach (var callback in _recordCallback)
             {
                 foreach (K idx in callback.Value)
                 {

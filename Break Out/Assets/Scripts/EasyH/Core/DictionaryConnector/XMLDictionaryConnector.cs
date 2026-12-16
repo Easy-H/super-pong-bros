@@ -68,7 +68,7 @@ namespace EasyH {
             xmlDoc.AppendChild(root);
 
             //참고: https://blog.naver.com/kmc7468/220660088517
-            foreach (KeyValuePair<K, V> obj in data)
+            foreach (var obj in data)
             {
                 XmlNode node = xmlDoc.CreateElement("Element");
 
