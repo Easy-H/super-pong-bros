@@ -3,7 +3,7 @@ using System;
 
 public abstract class StatusUIBase : MonoBehaviour, IObserver<IStatus>
 {
-    private bool _isSetting = false;
+    private int _shownMax;
 
     public void OnCompleted()
     {
@@ -17,10 +17,10 @@ public abstract class StatusUIBase : MonoBehaviour, IObserver<IStatus>
 
     public void OnNext(IStatus value)
     {
-        if (!_isSetting)
+        if (_shownMax != value.GetMaxValue())
         {
             InstantiateSet(value.GetMaxValue());
-            _isSetting = true;
+            _shownMax = value.GetMaxValue();
         }
 
         SetGauge(value.GetHPRatio());

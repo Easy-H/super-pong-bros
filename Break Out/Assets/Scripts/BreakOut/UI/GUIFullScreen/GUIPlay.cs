@@ -12,13 +12,27 @@ public class GUIPlay : GUICustomFullScreen, IPlayground {
     protected int Score;
 
     bool _isPlaying;
+    private bool _paused;
+    private float _resumeTimeScale;
+
+    public bool IsPlaying => _isPlaying && !_paused && isActiveAndEnabled;
+    protected TMP_FontAsset ScoreFont => _scoreView.font;
+    protected GameObject ResultPanel => _gameOver;
+
+    protected virtual string ScoreDisplay => Score.ToString("000000");
+
+    public void ReportBallCollision(BallOwner owner)
+    {
+        if (IsPlaying && _player && owner.gameObject == _player.gameObject && _phaseController != null)
+            _phaseController.AdvanceEnemySpawn();
+    }
 
     public virtual void AddScore(int amount)
     {
-        if (!_isPlaying) return;
+        if (!IsPlaying) return;
 
         Score += amount;
-        _scoreView.text = string.Format("<mspace=\"0.45\">{0}</mspace>", Score.ToString("000000"));
+        _scoreView.text = string.Format("<mspace=\"0.45\">{0}</mspace>", ScoreDisplay);
 
     }
 
@@ -28,30 +42,42 @@ public class GUIPlay : GUICustomFullScreen, IPlayground {
         GameManager.Instance.SetPlayground(this);
 
         _isPlaying = true;
-        _phaseController.GameStart();
+        _scoreView.text = $"<mspace=\"0.45\">{ScoreDisplay}</mspace>";
+        if (_phaseController != null) _phaseController.GameStart();
+        ConfigurePlayer();
         _player.GameStart();
         SoundManager.Instance.PlayEffect("Start");
     }
 
+    protected virtual void ConfigurePlayer() { }
+
     public virtual void GameOver()
     {
-        _gameOver.SetActive(true);
         _isPlaying = false;
+        if (_phaseController != null) _phaseController.Stop();
+        _gameOver.SetActive(true);
     }
 
     public void Pause()
     {
+        if (!_isPlaying || _paused) return;
+        _paused = true;
+        _resumeTimeScale = Time.timeScale;
         _pause.SetActive(true);
         Time.timeScale = 0f;
     }
 
     public void Continue() {
+        if (!_paused) return;
+        _paused = false;
         _pause.SetActive(false);
-        Time.timeScale = 1f;
+        Time.timeScale = _resumeTimeScale;
     }
 
     public override void Close()
     {
+        _isPlaying = false;
+        if (_phaseController != null) _phaseController.Stop();
         base.Close();
         Time.timeScale = 1f;
     }

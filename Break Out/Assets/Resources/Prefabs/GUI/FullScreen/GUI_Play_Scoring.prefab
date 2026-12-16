@@ -2122,6 +2122,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _phaseCreator: {fileID: 7145879076085817704}
+  _enemySpawnTimer: {fileID: 5968725982537140074}
+  _collisionAdvance: 0.2
+  _bossResource: Prefabs/PlayScene/Enemy/Boss/Enemy_Boss_QueenBee Variant
   _data:
   - {fileID: 11400000, guid: 185b6337da513824a82cd1f4f0e90d6c, type: 2}
   - {fileID: 11400000, guid: 40107e38eef425a45b6f14708e115ef3, type: 2}
@@ -2157,6 +2160,7 @@ MonoBehaviour:
         m_CallState: 2
   _timeCycle: 4
   _spendTime: 3.5
+  _minimumInterval: 0.45
 --- !u!114 &7145879076085817704
 MonoBehaviour:
   m_ObjectHideFlags: 0

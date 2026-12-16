@@ -7,14 +7,22 @@ public class Enemy : Character, IBallTarget {
 
     public void BallCollideAction()
     {
+        TakeBallHit(1);
+    }
+
+    public void TakeBallHit(int damage)
+    {
         SoundManager.Instance.PlayEffect("Collide_Enemy");
-        GetDamaged(1);
+        GetDamaged(damage);
     }
 
     protected override void DieAct()
     {
         StatisticsManager.Instance.AddKillData(_name);
-        GameManager.Instance.Playground.AddScore(_score);
+        IPlayground playground = GameManager.Instance.Playground;
+        if (playground is GUIScoringPlay play && play)
+            play.ReportEnemyDefeated(transform.position, this is BossEnemy);
+        playground?.AddScore(_score);
         SoundManager.Instance.PlayEffect("KillEnemy");
         Effect.PlayEffect("Eft_Pop", transform.position);
 

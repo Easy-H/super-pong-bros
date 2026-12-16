@@ -30,10 +30,17 @@ public class QuestManager : MonoSingleton<QuestManager>
 
     }
 
+    public void RemoveQuests(IQuestReward reward)
+    {
+        for (int i = _doingQuest.Count - 1; i >= 0; i--)
+        {
+            if (ReferenceEquals(_doingQuest[i]._reward, reward)) _doingQuest.RemoveAt(i);
+        }
+    }
+
     private void _QuestAchieve(QuestInfor infor)
     {
-        infor._reward.Reward();
-        _doingQuest.Remove(infor);
+        if (_doingQuest.Remove(infor)) infor._reward.Reward();
 
     }
 
@@ -45,7 +52,7 @@ public class QuestManager : MonoSingleton<QuestManager>
 
     void Update()
     {
-        if (_doingQuest.Count == 0) return;
+        if (UnityEngine.Time.timeScale == 0f || _doingQuest.Count == 0) return;
 
         List<QuestInfor> achieveQuest = new List<QuestInfor>();
 

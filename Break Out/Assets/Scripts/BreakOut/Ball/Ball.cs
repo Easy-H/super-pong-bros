@@ -10,6 +10,7 @@ public class Ball : MonoBehaviour {
         Effect.PlayEffect("Eft_Collide", transform);
 
         if (collision.collider.CompareTag("Wall")) {
+            ReportCollision();
             SoundManager.Instance.PlayEffect("Collide_Wall");
             return;
         }
@@ -19,8 +20,18 @@ public class Ball : MonoBehaviour {
 
         if (target == null) return;
 
-        target.BallCollideAction();
+        ReportCollision();
+        if (target is Enemy enemy && _player)
+            enemy.TakeBallHit(_player.Damage);
+        else
+            target.BallCollideAction();
 
+    }
+
+    private void ReportCollision()
+    {
+        if (_player && GameManager.Instance.Playground is GUIPlay play && play)
+            play.ReportBallCollision(_player);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -40,7 +51,9 @@ public class Ball : MonoBehaviour {
     {
         if (!_player) return;
 
-        _player.BallOut();
+        BallOwner owner = _player;
+        _player = null;
+        owner.BallOut();
         StatisticsManager.Instance.BallOut();
     }
 

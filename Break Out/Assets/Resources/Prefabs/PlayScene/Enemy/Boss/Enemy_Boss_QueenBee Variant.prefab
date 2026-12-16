@@ -172,7 +172,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5d614fdcefdfde4cae839035dca8f24, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _data: {fileID: 11400000, guid: cdea9c31ab892cc42ac1261093a8feaf, type: 2}
+  _createData:
+    CreatePath:
+    - Enemy_Gray
+    - Enemy_Solo_Cyan
+    CreateCount: 2
+    CreateSound: {fileID: 0}
   _createPos:
   - {fileID: 8049126705689902391}
   - {fileID: 7730585914758512309}

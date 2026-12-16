@@ -13,20 +13,31 @@ public class BasicStatusUI : StatusUIBase {
 
     [SerializeField] private float _frameSize;
 
+    private readonly List<Image> _extraSlices = new List<Image>();
+
     protected override void InstantiateSet(int max) {
 
         _frame.color = GuageColor;
         _slice.color = GuageColor;
 
-        if (max == 1) return;
+        foreach (Image slice in _extraSlices)
+        {
+            slice.gameObject.SetActive(false);
+            Destroy(slice.gameObject);
+        }
+        _extraSlices.Clear();
+        _slice.gameObject.SetActive(max > 1);
+
+        if (max <= 1) return;
 
         RectTransform[] slices = new RectTransform[max - 1];
         slices[0] = _slice.GetComponent<RectTransform>();
 
         for (int i = 1; i < slices.Length; i++)
         {
-            slices[i] = Instantiate(_slice).GetComponent<RectTransform>();
-            slices[i].SetParent(_slice.transform.parent);
+            Image slice = Instantiate(_slice, _slice.transform.parent, false);
+            _extraSlices.Add(slice);
+            slices[i] = slice.rectTransform;
         }
 
         for (int i = 0; i < slices.Length; i++)
