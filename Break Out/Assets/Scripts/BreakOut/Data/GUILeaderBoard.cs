@@ -61,7 +61,7 @@ public class GUILeaderBoard : GUICustomPopUp, IObserver<IList<Score>> {
             {
                 _infors[i].gameObject.SetActive(true);
 
-                _infors[i].SetValue(i + 1, sortedList[i].userId, sortedList[i].score.ToString());
+                _infors[i].SetValue(i + 1, sortedList[i].displayName, sortedList[i].score.ToString());
                 continue;
             }
             _infors[i].gameObject.SetActive(false);

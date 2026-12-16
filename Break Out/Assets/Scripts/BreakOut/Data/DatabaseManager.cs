@@ -4,6 +4,13 @@ using EasyH;
 using EasyH.Unity;
 using EasyH.Tool.DBKit;
 using System.Linq;
+using UnityEngine;
+#if !UNITY_WEBGL || UNITY_EDITOR
+using Firebase.Auth;
+using Firebase.Database;
+#else
+using System.Runtime.InteropServices;
+#endif
 
 public class FirebaseWebGLScoreConnector :
     FirebaseWebGLConnector<string, Score> { }
@@ -12,7 +19,13 @@ public class DatabaseManager : MonoSingleton<DatabaseManager>,
     IObservable<IList<Score>>
 {
 
-    private int _scoreLeaderCnt = 20;
+    private const int ScoreLimit = 20;
+    private const string Season = "Season1";
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [DllImport("__Internal")]
+    private static extern void FirebaseSubmitBestScore(string season, string displayName, int score, string receiver);
+#endif
 
     private readonly ISet<IObserver<IList<Score>>> _observers
         = new HashSet<IObserver<IList<Score>>>();
@@ -44,42 +57,55 @@ public class DatabaseManager : MonoSingleton<DatabaseManager>,
         _dbConnector
             = gameObject.AddComponent<FirebaseWebGLScoreConnector>();
 #endif
-        _dbConnector.Connect(new string[1] { "Leader" });
+        _dbConnector.Connect(new[] { "SeasonLeaders", Season });
         GetLeader();
     }
 
     public void AddScoreToLeaders(int score)
     {
-        _dbConnector.AddRecord(new Score(
-            PlayerManager.Instance.PlayerName, score));
+        if (score <= 0) return;
+        string displayName = PlayerManager.Instance.PlayerName;
+#if !UNITY_WEBGL || UNITY_EDITOR
+        SubmitNativeScore(score, displayName);
+#else
+        FirebaseSubmitBestScore(Season, displayName, score, gameObject.name);
+#endif
+    }
 
-        IList<Score> scoreList = GetScoreLeader();
-
-        if (scoreList == null) return;
-
-        if (scoreList.Count < _scoreLeaderCnt) return;
-
-        int targetScore = scoreList[_scoreLeaderCnt].score;
-
-        IList<IDatabaseConnector<string, Score>.UpdateLog> updates
-            = new List<IDatabaseConnector<string, Score>.UpdateLog>();
-
-        foreach (var s in _dic)
+#if !UNITY_WEBGL || UNITY_EDITOR
+    private async void SubmitNativeScore(int score, string displayName)
+    {
+        try
         {
-            if (s.Value.score >= targetScore) continue;
-
-            updates.Add(
-                new IDatabaseConnector<string, Score>.
-                    UpdateLog(s.Key, null));
+            var auth = FirebaseAuth.DefaultInstance;
+            var user = auth.CurrentUser ?? (await auth.SignInAnonymouslyAsync()).User;
+            var board = FirebaseDatabase.DefaultInstance.RootReference
+                .Child("SeasonLeaders").Child(Season).Child(user.UserId);
+            await board.RunTransaction(current =>
+            {
+                var previous = current.Child("score").Value;
+                int best = previous != null && int.TryParse(previous.ToString(), out int old)
+                    ? Math.Max(old, score) : score;
+                current.Value = new Score(user.UserId, best, displayName).ToDictionary();
+                return TransactionResult.Success(current);
+            }, false);
+            if (this) GetLeader();
         }
+        catch (Exception error)
+        {
+            Debug.LogWarning("Score submission failed: " + error.Message);
+        }
+    }
+#endif
 
-        _dbConnector.UpdateRecord(updates.ToArray());
-
+    public void OnBestScoreSubmitted()
+    {
+        GetLeader();
     }
 
     public void GetLeader()
     {
-        _dbConnector.GetAllRecord(GetLeaderCallback, (msg) => { });
+        _dbConnector.GetAllRecord(GetLeaderCallback, message => Debug.LogWarning(message));
 
     }
 
@@ -100,7 +126,7 @@ public class DatabaseManager : MonoSingleton<DatabaseManager>,
             return -a.score.CompareTo(b.score);
         });
 
-        return ret;
+        return ret.Take(ScoreLimit).ToList();
         
     }
 

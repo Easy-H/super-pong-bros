@@ -161,11 +161,11 @@ public class FirebaseWebGLConnector<K, T> : MonoBehaviour, IDatabaseConnector<K,
         _fallbackListener = null;
     }
 
-    public void FBGetAllRecordFallback()
+    public void FBGetAllRecordFallback(string message)
     {
         _dbExist = false;
 
-        _fallbackListener?.Invoke("Network Error");
+        _fallbackListener?.Invoke(message);
 
         _allListener = null;
         _fallbackListener = null;

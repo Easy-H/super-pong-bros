@@ -125,6 +125,14 @@ public class FirebaseConnector<K, T> : IDatabaseConnector<K, T> where T : IDicti
 
         _docRef.GetValueAsync().ContinueWithOnMainThread(task =>
         {
+            if (task.IsCanceled || task.IsFaulted)
+            {
+                _fallbackListener?.Invoke(task.Exception?.GetBaseException().Message ?? "Read canceled");
+                _allListener = null;
+                _fallbackListener = null;
+                return;
+            }
+
             DataSnapshot snapshot = task.Result;
 
             _databaseExist = snapshot.Exists;
@@ -153,8 +161,7 @@ public class FirebaseConnector<K, T> : IDatabaseConnector<K, T> where T : IDicti
             }
             else
             {
-                _fallbackListener?.Invoke(string.Format("Document {0} does not exist!", snapshot.Key.ToString()));
-                Debug.LogFormat("Document {0} does not exist!", snapshot.Key.ToString());
+                _allListener?.Invoke(new Dictionary<K, T>());
 
             }
 

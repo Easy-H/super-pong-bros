@@ -19,9 +19,29 @@ Unity 프로젝트 경로는 `Break Out/`입니다. 실행 순서는 [README](..
 
 ## 리더보드
 
-`Assets/Scripts/BreakOut/Data/DatabaseManager.cs`가 Firebase Realtime Database의 `Leader` 경로에서 점수를 조회하고 저장합니다. 에디터와 WebGL 이외의 빌드는 `FirebaseConnector`를 사용하고, WebGL 빌드는 브라우저 연동용 `FirebaseWebGLConnector`를 사용합니다.
+점수전은 Firebase Realtime Database의 `SeasonLeaders/Season1/<UID>`에 UID당 최고점 한 건을 저장합니다. 기존 `Leader` 경로는 이전 기록으로 보관합니다. 타이틀에서 입력한 표시 이름은 기기에 저장되며 이후 제출에 사용됩니다. 브라우저 데이터를 지우거나 설치를 초기화하면 익명 계정이 달라질 수 있습니다.
 
-연결을 확인할 때는 에디터 및 네이티브 빌드 쪽의 Firebase 구성과 WebGL 쪽의 [Firebase 템플릿](../Break%20Out/Assets/WebGLTemplates/Firebase/index.html)을 각각 확인합니다. 조회는 리더보드 화면에서 확인하고, 점수 제출을 검증할 때는 테스트용 데이터베이스를 사용하세요.
+배포 전에 테스트용 Firebase에서 Anonymous 로그인과 다음 규칙을 적용해 확인하세요. 기존 규칙의 관련 경로와 병합하고, 상위 경로에 광범위한 쓰기 허용 규칙이 있는지도 확인하세요.
+
+```json
+{
+  "SeasonLeaders": {
+    "$season": {
+      ".read": true,
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && newData.exists()",
+        ".validate": "newData.hasChildren(['userId', 'displayName', 'score'])",
+        "userId": { ".validate": "newData.val() === $uid" },
+        "displayName": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20" },
+        "score": { ".validate": "newData.isNumber() && newData.val() > 0 && (!data.exists() || newData.val() >= data.val())" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
+```
+
+에디터와 네이티브에서는 Firebase Unity SDK, WebGL에서는 [Firebase 템플릿](../Break%20Out/Assets/WebGLTemplates/Firebase/index.html)의 브라우저 SDK를 사용합니다. 두 환경에서 이름 변경, 최고점보다 낮은 점수 제출, 동시 제출, 익명 UID 재접속을 확인합니다.
 
 ## 수동 확인
 

@@ -19,6 +19,7 @@ public class ScoreUnit : MonoBehaviour
     // Start is called before the first frame update
     public void SetValue(int idx, string name, string score) {
         _rank.text = GetInvestigation(idx);
+        _name.supportRichText = false;
         _name.text = name;
         _score.text = score;
     }
