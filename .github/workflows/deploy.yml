@@ -1,34 +1,60 @@
-# .github/workflows/static.yml
-name: Deploy WebGL to Pages
+name: Deploy WebGL to itch.io and GitHub Pages
 
 on:
   push:
-    branches: ["main"] # 메인 브랜치에 푸시될 때 실행
+    branches:
+      - deploy
+  workflow_dispatch:
+
+concurrency:
+  group: webgl-deploy-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 jobs:
-  deploy:
+  build-and-deploy:
+    if: github.ref == 'refs/heads/deploy'
+    name: Build WebGL and deploy to itch.io
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Build WebGL and deploy to itch.io
+        uses: Easy-H/unity-webgl-itch@v0.0.1
+        with:
+          unity-project-path: 'Break Out'
+          build-path: webgl-output
+          build-name: WebGL
+          itch-channel: webgl
+          unity-license: ${{ secrets.UNITY_LICENSE }}
+          unity-email: ${{ secrets.UNITY_EMAIL }}
+          unity-password: ${{ secrets.UNITY_PASSWORD }}
+          butler-api-key: ${{ secrets.BUTLER_API_KEY }}
+          itch-user: ${{ vars.ITCH_USER }}
+          itch-game: ${{ vars.ITCH_GAME }}
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: webgl-output/WebGL
+
+  deploy-pages:
+    name: Deploy WebGL to GitHub Pages
+    needs: build-and-deploy
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v4
-
-      # 'path' 부분에 유니티 WebGL 빌드 결과물이 담긴 폴더명을 적습니다.
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: './build/WebGL' 
-
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
