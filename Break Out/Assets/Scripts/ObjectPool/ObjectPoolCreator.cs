@@ -14,6 +14,7 @@ public class ObjectPoolCreator : MonoBehaviour
 
     public void Create()
     {
+        if (_createData?.CreatePath == null || _createData.CreatePath.Length == 0) return;
 
         for (int i = 0, createdCount = 0; i < _createPos.Length
             && createdCount < _createData.CreateCount; i++)

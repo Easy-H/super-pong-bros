@@ -28,12 +28,6 @@ public class GUIPlay : GUICustomFullScreen, IPlayground {
 
     protected virtual string ScoreDisplay => Score.ToString("000000");
 
-    public void ReportBallCollision(BallOwner owner)
-    {
-        if (IsPlaying && _player && owner.gameObject == _player.gameObject && _phaseController != null)
-            _phaseController.AdvanceEnemySpawn();
-    }
-
     public virtual void AddScore(int amount)
     {
         if (!IsPlaying) return;

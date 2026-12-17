@@ -158,7 +158,7 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
-  _timeCycle: 10
+  _timeCycle: 12
   _spendTime: 0
 --- !u!114 &577052264203481772
 MonoBehaviour:
@@ -176,7 +176,7 @@ MonoBehaviour:
     CreatePath:
     - Enemy_Gray
     - Enemy_Solo_Cyan
-    CreateCount: 2
+    CreateCount: 1
     CreateSound: {fileID: 0}
   _createPos:
   - {fileID: 8049126705689902391}

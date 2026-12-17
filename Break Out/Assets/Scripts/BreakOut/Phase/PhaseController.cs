@@ -6,7 +6,6 @@ public class PhaseController : MonoBehaviour, IQuestReward
     [SerializeField] private PhaseData[] _data;
     
     [SerializeField] private RoutineEventExecutor _enemySpawnTimer;
-    [SerializeField, Min(0f)] private float _collisionAdvance = 0.2f;
 
     [SerializeField] private string _bossResource;
     private GameObject _bossPrefab;
@@ -14,12 +13,6 @@ public class PhaseController : MonoBehaviour, IQuestReward
     private BossEnemy _boss;
     private int nowPhase;
     private bool _running;
-
-    public void AdvanceEnemySpawn()
-    {
-        if (_running && _enemySpawnTimer != null && _enemySpawnTimer.enabled)
-            _enemySpawnTimer.Advance(_collisionAdvance);
-    }
 
     public void Stop()
     {
@@ -35,12 +28,12 @@ public class PhaseController : MonoBehaviour, IQuestReward
         if (!string.IsNullOrEmpty(_bossResource) && !_bossPrefab)
             _bossPrefab = Resources.Load<GameObject>(_bossResource);
         _running = true;
+        PhaseChangeTo(0);
         if (_enemySpawnTimer != null)
         {
             _enemySpawnTimer.enabled = true;
             _enemySpawnTimer.ResetTimer();
         }
-        PhaseChangeTo(0);
     }
 
     public void PhaseChangeTo(int idx) {

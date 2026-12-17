@@ -359,12 +359,22 @@ PrefabInstance:
       propertyPath: m_Color.r
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 6701633595885451170, guid: ead22efe2b1f8dc428e0baad9ad828fe,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 6732328556336943770, guid: ead22efe2b1f8dc428e0baad9ad828fe,
         type: 3}
       propertyPath: m_Sprite
       value: 
       objectReference: {fileID: 21300000, guid: 02d312e16ba163e49b619ae3bdcef9f1,
         type: 3}
+    - target: {fileID: 8722877316774187876, guid: ead22efe2b1f8dc428e0baad9ad828fe,
+        type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.72
+      objectReference: {fileID: 0}
     - target: {fileID: 8722877316774187876, guid: ead22efe2b1f8dc428e0baad9ad828fe,
         type: 3}
       propertyPath: m_RootOrder
@@ -418,6 +428,36 @@ PrefabInstance:
     - target: {fileID: 8722877316774187876, guid: ead22efe2b1f8dc428e0baad9ad828fe,
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8938274259647223372, guid: ead22efe2b1f8dc428e0baad9ad828fe,
+        type: 3}
+      propertyPath: m_SizeDelta.x
+      value: -0.099999994
+      objectReference: {fileID: 0}
+    - target: {fileID: 8938274259647223372, guid: ead22efe2b1f8dc428e0baad9ad828fe,
+        type: 3}
+      propertyPath: m_SizeDelta.y
+      value: -0.099999994
+      objectReference: {fileID: 0}
+    - target: {fileID: 8938274259647223372, guid: ead22efe2b1f8dc428e0baad9ad828fe,
+        type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8938274259647223372, guid: ead22efe2b1f8dc428e0baad9ad828fe,
+        type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8950748208705644362, guid: ead22efe2b1f8dc428e0baad9ad828fe,
+        type: 3}
+      propertyPath: m_SizeDelta.y
+      value: -0.019999994
+      objectReference: {fileID: 0}
+    - target: {fileID: 8950748208705644362, guid: ead22efe2b1f8dc428e0baad9ad828fe,
+        type: 3}
+      propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []

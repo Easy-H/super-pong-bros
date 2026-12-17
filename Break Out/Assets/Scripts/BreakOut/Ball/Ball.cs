@@ -13,7 +13,6 @@ public class Ball : MonoBehaviour {
         bool sideWall = collision.collider.CompareTag("SideWall");
         if (sideWall || collision.collider.CompareTag("Wall")) {
             if (sideWall && _player) _bankshotCharge = _player.BankshotBonus;
-            ReportCollision();
             SoundManager.Instance.PlayEffect("Collide_Wall");
             return;
         }
@@ -23,7 +22,6 @@ public class Ball : MonoBehaviour {
 
         if (target == null) return;
 
-        ReportCollision();
         if (target is Enemy enemy && _player)
         {
             if (!enemy.isActiveAndEnabled) return;
@@ -34,12 +32,6 @@ public class Ball : MonoBehaviour {
         else
             target.BallCollideAction();
 
-    }
-
-    private void ReportCollision()
-    {
-        if (_player && GameManager.Instance.Playground is GUIPlay play && play)
-            play.ReportBallCollision(_player);
     }
 
     private void OnTriggerEnter2D(Collider2D other)

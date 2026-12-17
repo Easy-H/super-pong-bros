@@ -12,13 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c91db4bd937b56d42b9effd30396db92, type: 3}
   m_Name: Phase_4
   m_EditorClassIdentifier: 
-  QuestData: killAllEnemy,10
+  QuestData: killAllEnemy,8
   CreateData:
     CreatePath:
     - Enemy_Gray
     - Enemy_Solo_Cyan
     - Enemy_Dual_Magenta
     - Enemy_Dual_Green
-    CreateCount: 5
+    CreateCount: 6
     CreateSound: {fileID: 0}
   TimeScale: 1
