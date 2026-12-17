@@ -9,6 +9,7 @@ public class PartShopCard : MonoBehaviour, IDragHandler, IEndDragHandler
     [SerializeField] private TextMeshProUGUI _description;
     [SerializeField] private Button _button;
     [SerializeField] private TextMeshProUGUI _label;
+    [SerializeField] private TextMeshProUGUI _quantityLabel;
     [SerializeField] private bool _browseBySwipe = true;
 
     private PartShop _shop;
@@ -47,6 +48,9 @@ public class PartShopCard : MonoBehaviour, IDragHandler, IEndDragHandler
         }
         int remaining = PartInventory.Remaining(part);
         _description.text = $"<size=36>{definition.Name}</size>\n{definition.Effect}\n{remaining} runs left";
+        int quantity = manage ? PartInventory.OwnedCount(part) : 0;
+        _quantityLabel.transform.parent.gameObject.SetActive(quantity > 1);
+        if (quantity > 1) _quantityLabel.text = quantity.ToString();
 
         if (manage)
         {
@@ -59,7 +63,7 @@ public class PartShopCard : MonoBehaviour, IDragHandler, IEndDragHandler
             return;
         }
 
-        _label.text = $"BUY +{PartInventory.UsesPerPart}  ({price})";
+        _label.text = $"BUY ({price})";
         _button.interactable = PartInventory.Credits >= price;
     }
 

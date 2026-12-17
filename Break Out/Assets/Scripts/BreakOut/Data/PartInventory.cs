@@ -45,8 +45,8 @@ public static class PartInventory
         new("Auto Turret", "1 damage every 5s", "turret", 5),
         new("Safety Net", "Saves the last ball; recharges on HP loss", "safety_net", 1),
         new("Bankshot Coil", "Side wall charges next enemy hit (+1 damage)", "bankshot_coil", 1),
-        new("Heavy Ball", "1.5x ball size, 20% slower", "ball", 50),
-        new("Ball Launcher", "Launches a ball every 15s", "ball", 15)
+        new("Heavy Ball", "1.5x ball size, 20% slower", "heavy_ball", 50),
+        new("Ball Launcher", "Launches a ball every 15s", "ball_launcher", 15)
     };
 
     private static readonly DailyMission[] Missions =
@@ -103,6 +103,12 @@ public static class PartInventory
     }
     public static PartDefinition Definition(Part part) => Catalog[(int)part];
     public static int Remaining(Part part) => Data.remaining[(int)part];
+    public static int OwnedCount(Part part)
+    {
+        int remaining = Remaining(part);
+        return remaining > 0 ? 1 + (remaining - 1) / UsesPerPart : 0;
+    }
+
     public static bool IsOwned(Part part) => Remaining(part) > 0;
     public static int EquippedSlot(Part part) => Array.IndexOf(Data.slots, (int)part);
     public static Part? EquippedAt(int slot) => Data.slots[slot] == EmptySlot ? (Part?)null : (Part)Data.slots[slot];
