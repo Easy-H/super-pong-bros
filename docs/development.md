@@ -28,29 +28,21 @@ Unity 프로젝트 경로는 `Break Out/`입니다. 실행 순서는 [README](..
 
 ## 리더보드
 
-점수전은 Firebase Realtime Database의 `SeasonLeaders/Season1/<UID>`에 UID당 최고점 한 건을 저장합니다. 기존 `Leader` 경로는 이전 기록으로 보관합니다. 타이틀에서 입력한 표시 이름은 기기에 저장되며 이후 제출에 사용됩니다. 브라우저 데이터를 지우거나 설치를 초기화하면 익명 계정이 달라질 수 있습니다.
+신규 시즌은 2026-12-17 00:00 UTC에 시작하며, 72시간마다 전환합니다. 신규 시즌의 첫 표시 이름은 Season 2입니다. 기존 `SeasonLeaders/Season1`은 읽기 전용으로 보존합니다. 마감 전 발급한 판은 마감 후 24시간 동안 해당 시즌에 제출할 수 있습니다. 정산 함수는 5분마다 유예가 끝난 시즌을 확정합니다.
 
-배포 전에 테스트용 Firebase에서 Anonymous 로그인과 다음 규칙을 적용해 확인하세요. 기존 규칙의 관련 경로와 병합하고, 상위 경로에 광범위한 쓰기 허용 규칙이 있는지도 확인하세요.
+랭킹 서버와 데이터베이스 설정은 `firebase/`에 있습니다. Firebase 프로젝트에서 Anonymous 로그인, Firestore, Realtime Database, Cloud Functions 및 Cloud Scheduler를 준비합니다. 기존 데이터베이스 규칙에 다른 기능의 권한이 있으면 보존하면서 랭킹 경로의 직접 쓰기 권한을 제거합니다. 상위 경로의 허용 규칙도 확인합니다.
 
-```json
-{
-  "SeasonLeaders": {
-    "$season": {
-      ".read": true,
-      "$uid": {
-        ".write": "auth != null && auth.uid === $uid && newData.exists()",
-        ".validate": "newData.hasChildren(['userId', 'displayName', 'score'])",
-        "userId": { ".validate": "newData.val() === $uid" },
-        "displayName": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20" },
-        "score": { ".validate": "newData.isNumber() && newData.val() > 0 && (!data.exists() || newData.val() >= data.val())" },
-        "$other": { ".validate": false }
-      }
-    }
-  }
-}
+```sh
+cd firebase/functions
+npm install
+npm test
+cd ..
+firebase deploy --project superpongbros --only firestore,database,functions
 ```
 
-에디터와 네이티브에서는 Firebase Unity SDK, WebGL에서는 [Firebase 템플릿](../Break%20Out/Assets/WebGLTemplates/Firebase/index.html)의 브라우저 SDK를 사용합니다. 두 환경에서 이름 변경, 최고점보다 낮은 점수 제출, 동시 제출, 익명 UID 재접속을 확인합니다.
+네이티브에서는 Firebase Unity SDK, WebGL에서는 [Firebase 템플릿](../Break%20Out/Assets/WebGLTemplates/Firebase/index.html)의 브라우저 SDK로 로그인합니다. 두 클라이언트는 `DatabaseManager`의 동일한 HTTPS 랭킹 API를 사용합니다. 스테이징 프로젝트에서 검증할 때는 `DatabaseManager`의 함수 주소, 인증 설정 및 서버의 기존 기록 조회 주소도 스테이징 프로젝트에 맞춥니다.
+
+판 ID 발급에 실패하면 점수전은 로컬 플레이로 진행합니다. 발급받은 판의 결과 전송에 실패하면 기기에 보관하며, 랭킹 화면의 Retry 버튼에서 다시 보낼 수 있습니다. 프로필의 시즌 크레딧은 제출된 판의 플레이 보상만 집계합니다. 잔액과 상점 구매는 기존 로컬 인벤토리가 처리합니다.
 
 ## 수동 확인
 
