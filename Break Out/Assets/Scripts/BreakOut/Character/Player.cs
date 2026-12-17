@@ -6,52 +6,65 @@ public class Player : Character, IBallTarget
     [SerializeField] private UnityEvent _gameStartEvent;
 
     private int _extraStartingBalls;
-    private bool _partsApplied;
-    private readonly float[] _shotIntervals = new float[2];
-    private readonly float[] _shotCooldowns = new float[2];
+    private float _shotInterval;
+    private float _shotCooldown;
+    private bool _hasSafetyNet;
+    private bool _safetyNetCharged;
 
-    public int BallDamage { get; private set; } = 1;
+    public int BankshotBonus { get; private set; }
 
-    public void ApplyParts()
+    public void ApplyParts(Part[] parts)
     {
-        if (_partsApplied) return;
-        _partsApplied = true;
-        int health = 0;
-        for (int slot = 0; slot < PartInventory.EquippedCount; slot++)
+        foreach (Part part in parts)
         {
-            PartDefinition part = PartInventory.Definition(PartInventory.EquippedAt(slot));
-            switch (part.Type)
+            int power = PartInventory.Definition(part).Power;
+            switch (part)
             {
-                case PartType.Damage:
-                    BallDamage += part.Power;
+                case Part.ExtraBall:
+                    _extraStartingBalls = power;
                     break;
-                case PartType.StartingBall:
-                    _extraStartingBalls += part.Power;
+                case Part.Health:
+                    _status.IncreaseMaxHP(power);
                     break;
-                case PartType.Health:
-                    health += part.Power;
+                case Part.Turret:
+                    _shotInterval = power;
+                    _shotCooldown = power;
                     break;
-                case PartType.Turret:
-                    _shotIntervals[slot] = part.Power;
-                    _shotCooldowns[slot] = part.Power;
+                case Part.SafetyNet:
+                    _hasSafetyNet = true;
+                    _safetyNetCharged = true;
+                    break;
+                case Part.BankShotCoil:
+                    BankshotBonus = power;
                     break;
             }
         }
-        if (health > 0) _status.IncreaseMaxHP(health);
+    }
+
+    public bool TryUseSafetyNet()
+    {
+        if (!_safetyNetCharged || !_status.IsAlive() ||
+            !(GameManager.Instance.Playground is GUIScoringPlay play) || !play.IsPlaying) return false;
+
+        _safetyNetCharged = false;
+        return true;
+    }
+
+    public override void GetDamaged(int amount)
+    {
+        base.GetDamaged(amount);
+        if (amount > 0 && _status.IsAlive()) _safetyNetCharged = _hasSafetyNet;
     }
 
     private void Update()
     {
         if (!(GameManager.Instance.Playground is GUIScoringPlay play) || !play || !play.IsPlaying) return;
 
-        for (int slot = 0; slot < _shotIntervals.Length; slot++)
-        {
-            if (_shotIntervals[slot] == 0f) continue;
-            _shotCooldowns[slot] -= Time.deltaTime;
-            if (_shotCooldowns[slot] > 0f) continue;
-            _shotCooldowns[slot] += _shotIntervals[slot];
-            play.FireTurret(transform.position);
-        }
+        if (_shotInterval == 0f) return;
+        _shotCooldown -= Time.deltaTime;
+        if (_shotCooldown > 0f) return;
+        _shotCooldown += _shotInterval;
+        play.FireTurret(transform.position);
     }
 
     public void CollectItem(bool heal)

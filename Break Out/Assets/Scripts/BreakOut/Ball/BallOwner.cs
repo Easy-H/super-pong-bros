@@ -17,7 +17,7 @@ public class BallOwner : MonoBehaviour
     private Coroutine _creation;
     private float _nextCreationTime;
 
-    public int Damage => GetComponent<Player>().BallDamage;
+    public int BankshotBonus => GetComponent<Player>().BankshotBonus;
 
     public void DoubleActiveBalls()
     {
@@ -79,7 +79,10 @@ public class BallOwner : MonoBehaviour
     {
         if (_nowBallCount <= 0) return;
         _nowBallCount--;
-        if (_nowBallCount == 0 && _ballQueueCount == 0)
+        if (_nowBallCount > 0 || _ballQueueCount > 0) return;
+        if (GetComponent<Player>().TryUseSafetyNet())
+            CreateBall();
+        else
             _ballOutEvent?.Invoke();
     }
 }

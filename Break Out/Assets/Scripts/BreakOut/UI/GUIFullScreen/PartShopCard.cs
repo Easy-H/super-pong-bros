@@ -11,43 +11,34 @@ public class PartShopCard : MonoBehaviour
 
     private Part _part;
     private bool _hasPart;
-    private bool _manage;
 
     public void Initialize(PartShop shop)
     {
-        _button.onClick.AddListener(() =>
-        {
-            if (_manage)
-                PartInventory.ToggleEquip(_part);
-            else
-                PartInventory.Buy(_part);
-            shop.RefreshCatalog();
-        });
+        _button.onClick.AddListener(() => shop.SelectPart(_part));
     }
 
-    public void Show(Part part, bool manage)
+    public void Show(Part part, bool manage, int price)
     {
-        _manage = manage;
         PartDefinition definition = PartInventory.Definition(part);
         if (!_hasPart || _part != part)
         {
             _hasPart = true;
             _part = part;
-            _icon.sprite = Resources.Load<Sprite>("PartIcons/" + definition.Icon);
-            _description.text = definition.Name + "\n" + definition.Effect;
+            _icon.sprite = definition.Icon == null ? null : Resources.Load<Sprite>("PartIcons/" + definition.Icon);
+            _icon.enabled = _icon.sprite != null;
         }
+        int remaining = manage ? PartInventory.Remaining(part) : PartInventory.UsesPerPart;
+        _description.text = $"{definition.Name}\n{definition.Effect}\n{remaining} runs left";
 
         if (manage)
         {
             bool equipped = PartInventory.IsEquipped(_part);
             _label.text = equipped ? "UNEQUIP" : "EQUIP";
-            _button.interactable = equipped || PartInventory.EquippedCount < 2;
+            _button.interactable = equipped || PartInventory.HasEmptySlot;
             return;
         }
 
-        bool owned = PartInventory.IsOwned(_part);
-        int price = definition.Price;
-        _label.text = owned ? "OWNED" : price == 0 ? "FREE" : $"BUY {price}";
-        _button.interactable = !owned && PartInventory.Credits >= price;
+        _label.text = $"BUY {price}";
+        _button.interactable = PartInventory.Credits >= price;
     }
 }

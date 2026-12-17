@@ -13,6 +13,7 @@ public class GUIPlay : GUICustomFullScreen, IPlayground {
 
     bool _isPlaying;
     private bool _paused;
+    private bool _started;
     private float _resumeTimeScale;
 
     public bool IsPlaying => _isPlaying && !_paused && isActiveAndEnabled;
@@ -40,6 +41,8 @@ public class GUIPlay : GUICustomFullScreen, IPlayground {
         base.SetOn();
         GameManager.Instance.SetPlayground(this);
 
+        if (_started) return;
+        _started = true;
         _isPlaying = true;
         _scoreView.text = $"<mspace=\"0.45\">{ScoreDisplay}</mspace>";
         if (_phaseController != null) _phaseController.GameStart();

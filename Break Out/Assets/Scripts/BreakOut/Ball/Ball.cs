@@ -4,12 +4,15 @@ using ObjectPool;
 public class Ball : MonoBehaviour {
 
     private BallOwner _player;
+    private int _bankshotCharge;
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
         Effect.PlayEffect("Eft_Collide", transform);
 
-        if (collision.collider.CompareTag("Wall")) {
+        bool sideWall = collision.collider.CompareTag("SideWall");
+        if (sideWall || collision.collider.CompareTag("Wall")) {
+            if (sideWall && _player) _bankshotCharge = _player.BankshotBonus;
             ReportCollision();
             SoundManager.Instance.PlayEffect("Collide_Wall");
             return;
@@ -22,7 +25,12 @@ public class Ball : MonoBehaviour {
 
         ReportCollision();
         if (target is Enemy enemy && _player)
-            enemy.TakeBallHit(_player.Damage);
+        {
+            if (!enemy.isActiveAndEnabled) return;
+            int damage = 1 + _bankshotCharge;
+            _bankshotCharge = 0;
+            enemy.TakeBallHit(damage);
+        }
         else
             target.BallCollideAction();
 
@@ -45,6 +53,7 @@ public class Ball : MonoBehaviour {
     public void SetBallOwner(BallOwner owner)
     {
         _player = owner;
+        _bankshotCharge = 0;
     }
 
     public void BallOut()
@@ -53,6 +62,7 @@ public class Ball : MonoBehaviour {
 
         BallOwner owner = _player;
         _player = null;
+        _bankshotCharge = 0;
         owner.BallOut();
         StatisticsManager.Instance.BallOut();
     }

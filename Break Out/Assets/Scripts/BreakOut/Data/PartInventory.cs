@@ -3,28 +3,19 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
-public enum Part
-{
-    Damage, ExtraBall, Health, Turret,
-    HeavyDamage, TwinBall, HeavyHealth, RapidTurret
-}
-
-public enum PartType { Damage, StartingBall, Health, Turret }
+public enum Part { ExtraBall, Health, Turret, SafetyNet, BankShotCoil }
 
 public readonly struct PartDefinition
 {
-    public readonly PartType Type;
     public readonly string Name, Effect, Icon;
-    public readonly int Power, Price;
+    public readonly int Power;
 
-    public PartDefinition(PartType type, string name, string effect, string icon, int power, int price)
+    public PartDefinition(string name, string effect, string icon, int power)
     {
-        Type = type;
         Name = name;
         Effect = effect;
         Icon = icon;
         Power = power;
-        Price = price;
     }
 }
 
@@ -49,14 +40,11 @@ public static class PartInventory
 {
     private static readonly PartDefinition[] Catalog =
     {
-        new(PartType.Damage, "Power Core", "2x ball damage", "damage", 1, 20),
-        new(PartType.StartingBall, "Extra Ball", "+1 starting ball", "ball", 1, 0),
-        new(PartType.Health, "Heart", "+1 max HP", "health", 1, 15),
-        new(PartType.Turret, "Auto Turret", "Fires every 5s", "turret", 5, 25),
-        new(PartType.Damage, "Heavy Core", "3x ball damage", "damage", 2, 65),
-        new(PartType.StartingBall, "Twin Ball", "+2 starting balls", "ball", 2, 45),
-        new(PartType.Health, "Double Heart", "+2 max HP", "health", 2, 40),
-        new(PartType.Turret, "Rapid Turret", "Fires every 3s", "turret", 3, 60)
+        new("Extra Ball", "+1 starting ball", "ball", 1),
+        new("Heart", "+1 max HP", "health", 1),
+        new("Auto Turret", "1 damage every 5s", "turret", 5),
+        new("Safety Net", "Saves the last ball; recharges on HP loss", null, 1),
+        new("Bankshot Coil", "Side wall charges next enemy hit (+1 damage)", null, 1)
     };
 
     private static readonly DailyMission[] Missions =
@@ -78,7 +66,11 @@ public static class PartInventory
     {
         public int credits = 40;
         public int owned;
-        public List<Part> equipped = new List<Part>();
+        public List<int> equipped;
+        public int[] remaining;
+        public int[] slots;
+        public int offer;
+        public int offerVersion;
         public string missionDate;
         public int missionKills;
         public bool missionClaimed;
@@ -89,6 +81,11 @@ public static class PartInventory
 
     private const int HighScoreGoal = 1500;
     private const string SaveKey = "parts.progress.v1";
+    public const int UsesPerPart = 3;
+    public const int DrawPrice = 4;
+    public const int DirectPrice = 11;
+    public const int SlotCount = 2;
+    private const int EmptySlot = -1;
     public const int DailyCount = 3;
     private static Progress _progress;
     private static Progress Data => _progress ??= Load();
@@ -101,17 +98,26 @@ public static class PartInventory
         get { UpdateDay(); return Data.missionDate; }
     }
     public static PartDefinition Definition(Part part) => Catalog[(int)part];
-    public static int EquippedCount => Data.equipped.Count;
-    public static bool IsOwned(Part part) => (Data.owned & (1 << (int)part)) != 0;
-    public static bool IsEquipped(Part part) => Data.equipped.Contains(part);
-    public static Part EquippedAt(int index) => Data.equipped[index];
+    public static int Remaining(Part part) => Data.remaining[(int)part];
+    public static bool IsOwned(Part part) => Remaining(part) > 0;
+    public static bool IsEquipped(Part part) => Array.IndexOf(Data.slots, (int)part) >= 0;
+    public static bool HasEmptySlot => Array.IndexOf(Data.slots, EmptySlot) >= 0;
+    public static Part? EquippedAt(int slot) => Data.slots[slot] == EmptySlot ? (Part?)null : (Part)Data.slots[slot];
 
-    public static bool Buy(Part part)
+    public static int OfferVersion => Data.offerVersion;
+    public static bool IsOffered(Part part) => (Data.offer & (1 << (int)part)) != 0;
+
+    public static bool Buy(Part part, bool draw, int offerVersion)
     {
-        int price = Definition(part).Price;
-        if (IsOwned(part) || Data.credits < price) return false;
-        Data.owned |= 1 << (int)part;
+        int price = draw ? DrawPrice : DirectPrice;
+        if (IsOwned(part) || Data.credits < price || offerVersion != Data.offerVersion ||
+            (draw && !IsOffered(part))) return false;
+
+        Data.remaining[(int)part] = UsesPerPart;
         Data.credits -= price;
+        Data.offer = 0;
+        FillOffer(Data);
+        Data.offerVersion++;
         Save();
         return true;
     }
@@ -119,13 +125,55 @@ public static class PartInventory
     public static bool ToggleEquip(Part part)
     {
         if (!IsOwned(part)) return false;
-        if (!Data.equipped.Remove(part))
+        int slot = Array.IndexOf(Data.slots, (int)part);
+        if (slot >= 0)
+            Data.slots[slot] = EmptySlot;
+        else
         {
-            if (Data.equipped.Count >= 2) return false;
-            Data.equipped.Add(part);
+            slot = Array.IndexOf(Data.slots, EmptySlot);
+            if (slot < 0) return false;
+            Data.slots[slot] = (int)part;
         }
         Save();
         return true;
+    }
+
+    public static Part[] ConsumeEquipped()
+    {
+        var used = new List<Part>(SlotCount);
+        for (int slot = 0; slot < SlotCount; slot++)
+        {
+            int part = Data.slots[slot];
+            if (part == EmptySlot) continue;
+            used.Add((Part)part);
+            if (--Data.remaining[part] == 0) Data.slots[slot] = EmptySlot;
+        }
+        if (used.Count > 0)
+        {
+            FillOffer(Data);
+            Save();
+        }
+        return used.ToArray();
+    }
+
+    private static void FillOffer(Progress progress)
+    {
+        var available = new List<int>();
+        int count = 0;
+        for (int part = 0; part < PartCount; part++)
+        {
+            if ((progress.offer & (1 << part)) != 0) count++;
+            else if (progress.remaining[part] == 0) available.Add(part);
+        }
+
+        var random = new System.Random();
+        while (count < 2 && available.Count > 0)
+        {
+            int index = random.Next(available.Count);
+            progress.offer |= 1 << available[index];
+            available.RemoveAt(index);
+            count++;
+        }
     }
 
     public static DailyMission MissionAt(int slot)
@@ -220,12 +268,42 @@ public static class PartInventory
     private static Progress Load()
     {
         string json = PlayerPrefs.GetString(SaveKey, string.Empty);
-        return string.IsNullOrEmpty(json) ? new Progress() : JsonUtility.FromJson<Progress>(json) ?? new Progress();
+        Progress progress = string.IsNullOrEmpty(json) ? new Progress() :
+            JsonUtility.FromJson<Progress>(json) ?? new Progress();
+        if (progress.remaining != null && progress.remaining.Length == PartCount) return progress;
+
+        progress.remaining = new int[PartCount];
+        progress.slots = new[] { EmptySlot, EmptySlot };
+        // Legacy IDs 1–3 were Extra Ball, Heart and Auto Turret.
+        for (int legacy = 1; legacy <= 3; legacy++)
+            if ((progress.owned & (1 << legacy)) != 0)
+                progress.remaining[legacy - 1] = UsesPerPart;
+
+        int slot = 0;
+        if (progress.equipped != null)
+        {
+            foreach (int legacy in progress.equipped)
+            {
+                if (slot == SlotCount) break;
+                int part = legacy - 1;
+                if (part < 0 || part > 2 || progress.remaining[part] == 0 ||
+                    Array.IndexOf(progress.slots, part) >= 0) continue;
+                progress.slots[slot++] = part;
+            }
+        }
+
+        progress.owned = 0;
+        progress.equipped = null;
+        FillOffer(progress);
+        Write(progress);
+        return progress;
     }
 
-    private static void Save()
+    private static void Save() => Write(Data);
+
+    private static void Write(Progress progress)
     {
-        PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(Data));
+        PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(progress));
         PlayerPrefs.Save();
     }
 }

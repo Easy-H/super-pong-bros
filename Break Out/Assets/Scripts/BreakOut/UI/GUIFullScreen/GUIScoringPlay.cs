@@ -6,13 +6,22 @@ public class GUIScoringPlay : GUIPlay {
     [SerializeField] private RunPickup _healPickup;
     [SerializeField] private RunPickup _doubleBallPickup;
 
+    [SerializeField] private PartShop _managementPrefab;
+    [SerializeField] private GameObject _resultContent;
+    [SerializeField] private Text _resultLabel;
+    [SerializeField] private Text _retryLabel;
+
+    private PartShop _management;
+    private Part[] _usedParts;
+    private bool _retrying;
     private int _defeatedEnemies;
     private int _defeatedBosses;
     private bool _recorded;
 
     protected override void ConfigurePlayer()
     {
-        _player.ApplyParts();
+        _usedParts = PartInventory.ConsumeEquipped();
+        _player.ApplyParts(_usedParts);
     }
 
     public void FireTurret(Vector3 position)
@@ -48,16 +57,47 @@ public class GUIScoringPlay : GUIPlay {
         int credits = PartInventory.RecordRun(Score, _defeatedEnemies, _defeatedBosses);
         StatisticsManager.Instance.NewScore(Score);
 
-        foreach (Text label in ResultPanel.GetComponentsInChildren<Text>(true))
+        string used = "No parts";
+        if (_usedParts.Length > 0)
         {
-            if (label.name != "txt_GameOver") continue;
-            label.text = $"GAME OVER\n+{credits} CREDITS";
-            break;
+            var names = System.Array.ConvertAll(_usedParts, part =>
+            {
+                string name = PartInventory.Definition(part).Name;
+                return PartInventory.IsOwned(part) ? name : name + " (expired)";
+            });
+            used = string.Join(" / ", names);
         }
+        _resultLabel.text = $"GAME OVER\n+{credits} CREDITS\nUSED  {used}";
+        RefreshRetryLabel();
+    }
+
+    public void OpenManagement()
+    {
+        if (!_recorded || _retrying) return;
+        if (!_management)
+        {
+            _management = Instantiate(_managementPrefab, ResultPanel.transform);
+            _management.transform.localScale = _resultContent.transform.localScale;
+            _management.Closed += () =>
+            {
+                _resultContent.SetActive(true);
+                RefreshRetryLabel();
+            };
+        }
+        _resultContent.SetActive(false);
+        _management.Open(PartShop.Screen.Management, showPilotName: false);
+    }
+
+    private void RefreshRetryLabel()
+    {
+        bool hasParts = PartInventory.EquippedAt(0).HasValue || PartInventory.EquippedAt(1).HasValue;
+        _retryLabel.text = hasParts ? "PLAY AGAIN" : "PLAY AGAIN (NO PARTS)";
     }
 
     public override void Retry()
     {
+        if (!_recorded || _retrying || (_management && _management.gameObject.activeSelf)) return;
+        _retrying = true;
         OpenWindow("FullScreen_ScoringPlay");
         Close();
     }
