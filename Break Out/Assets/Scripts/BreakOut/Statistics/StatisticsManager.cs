@@ -25,7 +25,6 @@ public class StatisticsManager : Singleton<StatisticsManager> {
 
     public void NewScore(int score)
     {
-        DatabaseManager.Instance.AddScoreToLeaders(score);
         if (_bestScore >= score) return;
         _bestScore = score;
     }

@@ -1,35 +1,28 @@
 mergeInto(LibraryManager.library, {
-    FirebaseSubmitBestScore: function(seasonValue, displayNameValue, score, receiverValue) {
-        var season = UTF8ToString(seasonValue);
-        var displayName = UTF8ToString(displayNameValue);
+    FirebaseRankingToken: function(receiverValue) {
         var receiver = UTF8ToString(receiverValue);
-        var auth = firebase.auth();
-        if (!window.superPongAuth) {
-            window.superPongAuth = new Promise(function(resolve, reject) {
-                var stop = auth.onAuthStateChanged(function(user) {
-                    stop();
-                    if (user) resolve(user);
-                    else auth.signInAnonymously().then(function(result) { resolve(result.user); }, reject);
-                }, reject);
-            }).catch(function(error) {
-                window.superPongAuth = null;
-                throw error;
-            });
-        }
+        Promise.resolve().then(function() {
+            var auth = firebase.auth();
+            if (!window.superPongAuth) {
+                window.superPongAuth = new Promise(function(resolve, reject) {
+                    var stop = auth.onAuthStateChanged(function(user) {
+                        stop();
+                        if (user) resolve(user);
+                        else auth.signInAnonymously().then(function(result) { resolve(result.user); }, reject);
+                    }, reject);
+                }).catch(function(error) {
+                    window.superPongAuth = null;
+                    throw error;
+                });
+            }
 
-        window.superPongAuth.then(function(user) {
-            var path = "SeasonLeaders/" + season + "/" + user.uid;
-            return firebase.database().ref(path).transaction(function(current) {
-                return {
-                    userId: user.uid,
-                    score: Math.max(current && current.score || 0, score),
-                    displayName: displayName
-                };
-            }, undefined, false);
-        }).then(function() {
-            window.unityInstance.SendMessage(receiver, "OnBestScoreSubmitted");
-        }).catch(function(error) {
-            console.warn("Score submission failed:", error.message);
+            return window.superPongAuth;
+        }).then(function(user) {
+            return user.getIdToken();
+        }).then(function(token) {
+            window.unityInstance.SendMessage(receiver, "OnRankingToken", token);
+        }).catch(function() {
+            window.unityInstance.SendMessage(receiver, "OnRankingToken", "");
         });
     },
     FirebaseDefaultKeyGet: function(pathJson) {

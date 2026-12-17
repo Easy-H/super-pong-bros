@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Threading.Tasks;
 using TMPro;
 
 public class GUIPlay : GUICustomFullScreen, IPlayground {
@@ -36,13 +37,17 @@ public class GUIPlay : GUICustomFullScreen, IPlayground {
 
     }
 
-    public override void SetOn()
+    public override async void SetOn()
     {
         base.SetOn();
         GameManager.Instance.SetPlayground(this);
 
         if (_started) return;
         _started = true;
+        var preparation = PrepareRun();
+        if (!preparation.IsCompleted) _scoreView.text = "CONNECTING...";
+        await preparation;
+        if (!this || !isActiveAndEnabled) return;
         _isPlaying = true;
         _scoreView.text = $"<mspace=\"0.45\">{ScoreDisplay}</mspace>";
         if (_phaseController != null) _phaseController.GameStart();
@@ -50,6 +55,8 @@ public class GUIPlay : GUICustomFullScreen, IPlayground {
         _player.GameStart();
         SoundManager.Instance.PlayEffect("Start");
     }
+
+    protected virtual Task PrepareRun() => Task.CompletedTask;
 
     protected virtual void ConfigurePlayer() { }
 

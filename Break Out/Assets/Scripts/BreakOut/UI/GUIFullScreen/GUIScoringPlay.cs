@@ -17,6 +17,21 @@ public class GUIScoringPlay : GUIPlay {
     private int _defeatedEnemies;
     private int _defeatedBosses;
     private bool _recorded;
+    private string _runId;
+    private string _resultSummary;
+    private string _lastSubmissionStatus;
+
+    protected override async System.Threading.Tasks.Task PrepareRun()
+    {
+        try
+        {
+            _runId = await DatabaseManager.Instance.StartRun();
+        }
+        catch (System.Exception)
+        {
+            _runId = null;
+        }
+    }
 
     protected override void ConfigurePlayer()
     {
@@ -56,6 +71,7 @@ public class GUIScoringPlay : GUIPlay {
 
         int credits = PartInventory.RecordRun(Score, _defeatedEnemies, _defeatedBosses);
         StatisticsManager.Instance.NewScore(Score);
+        if (!string.IsNullOrEmpty(_runId)) DatabaseManager.Instance.Submit(_runId, Score);
 
         string used = "No parts";
         if (_usedParts.Length > 0)
@@ -67,8 +83,19 @@ public class GUIScoringPlay : GUIPlay {
             });
             used = string.Join(" / ", names);
         }
-        _resultLabel.text = $"GAME OVER\n+{credits} CREDITS\nUSED  {used}";
+        _resultSummary = $"GAME OVER\n+{credits} CREDITS\nUSED  {used}";
+        if (string.IsNullOrEmpty(_runId)) _resultSummary += "\nRanking unavailable for this run";
+        _resultLabel.text = _resultSummary;
         RefreshRetryLabel();
+    }
+
+    private void Update()
+    {
+        if (!_recorded || string.IsNullOrEmpty(_runId)) return;
+        string status = DatabaseManager.Instance.SubmissionStatus;
+        if (_lastSubmissionStatus == status) return;
+        _lastSubmissionStatus = status;
+        _resultLabel.text = _resultSummary + "\n" + status;
     }
 
     public void OpenManagement()
