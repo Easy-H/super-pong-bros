@@ -28,7 +28,7 @@ public readonly struct PartDefinition
     }
 }
 
-public enum MissionMetric { Enemies, Score, Runs, Stages, Bosses }
+public enum MissionMetric { Enemies, Score, Runs, HighScoreRuns, Bosses }
 
 public readonly struct DailyMission
 {
@@ -67,8 +67,8 @@ public static class PartInventory
         new(MissionMetric.Score, "Earn 5,000 total points", 5000, 22),
         new(MissionMetric.Runs, "Finish 2 games with points", 2, 8),
         new(MissionMetric.Runs, "Finish 5 games with points", 5, 18),
-        new(MissionMetric.Stages, "Clear 1 stage", 1, 12),
-        new(MissionMetric.Stages, "Clear 3 stages", 3, 28),
+        new(MissionMetric.HighScoreRuns, "Score 1,500 in 1 game", 1, 12),
+        new(MissionMetric.HighScoreRuns, "Score 1,500 in 3 games", 3, 28),
         new(MissionMetric.Bosses, "Defeat 1 boss", 1, 20),
         new(MissionMetric.Bosses, "Defeat 2 bosses", 2, 35)
     };
@@ -87,6 +87,7 @@ public static class PartInventory
         public int claimedMissions;
     }
 
+    private const int HighScoreGoal = 1500;
     private const string SaveKey = "parts.progress.v1";
     public const int DailyCount = 3;
     private static Progress _progress;
@@ -145,7 +146,7 @@ public static class PartInventory
         return (Data.claimedMissions & (1 << slot)) != 0;
     }
 
-    public static int RecordRun(int score, int enemyKills, int bossKills, bool stageCleared, bool stageMode = false)
+    public static int RecordRun(int score, int enemyKills, int bossKills)
     {
         UpdateDay();
         for (int slot = 0; slot < DailyCount; slot++)
@@ -156,7 +157,7 @@ public static class PartInventory
                 MissionMetric.Enemies => enemyKills,
                 MissionMetric.Score => score,
                 MissionMetric.Runs => score > 0 ? 1 : 0,
-                MissionMetric.Stages => stageCleared ? 1 : 0,
+                MissionMetric.HighScoreRuns => score >= HighScoreGoal ? 1 : 0,
                 MissionMetric.Bosses => bossKills,
                 _ => 0
             };
@@ -164,8 +165,6 @@ public static class PartInventory
         }
 
         int credits = Mathf.Clamp(score / 500, 0, 10);
-        if (stageMode && score > 0) credits = Mathf.Max(1, credits);
-        if (stageCleared) credits += 5;
         Data.credits += credits;
         Save();
         return credits;
