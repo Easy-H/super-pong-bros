@@ -68,7 +68,7 @@ public class GUIScoringPlay : GUIPlay {
         StatisticsManager.Instance.NewScore(Score);
         if (!string.IsNullOrEmpty(_runId)) DatabaseManager.Instance.Submit(_runId, Score);
 
-        _earnedCreditsLabel.text = $"+{credits} CREDITS";
+        _earnedCreditsLabel.text = credits.ToString();
     }
 
     public void OpenManagement()
