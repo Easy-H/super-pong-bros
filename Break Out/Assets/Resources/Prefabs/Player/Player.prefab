@@ -131,8 +131,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26987f23282dc384081c06415a4372c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _maxHP: 5
-  _nowHP: 5
+  _maxHP: 3
+  _nowHP: 3
 --- !u!114 &1078997504465050589
 MonoBehaviour:
   m_ObjectHideFlags: 0
