@@ -63,6 +63,7 @@ public class Ball : MonoBehaviour {
                 if (_player) _bankshotCharge = _player.BankshotBonus;
             }
             SoundManager.Instance.PlayEffect("Collide_Wall");
+            RegisterBounce();
             return;
         }
 
@@ -74,6 +75,7 @@ public class Ball : MonoBehaviour {
         if (target is Enemy enemy && _player)
         {
             if (!enemy.isActiveAndEnabled) return;
+            RegisterBounce();
             int damage = 1 + _bankshotCharge;
             _bankshotCharge = 0;
             enemy.TakeBallHit(damage);
@@ -82,12 +84,20 @@ public class Ball : MonoBehaviour {
         {
             if (target is Player)
             {
+                RegisterBounce();
                 float heightFromPlayer = _body.position.y - collision.collider.bounds.center.y;
                 GetComponent<Bounceable>().EnsureVerticalBounce(_lastTravelDirection.y, heightFromPlayer);
             }
             target.BallCollideAction();
         }
 
+    }
+
+    private void RegisterBounce()
+    {
+        if (_player && GameManager.Instance.Playground is GUIPlay play && play &&
+            _player.transform.IsChildOf(play.transform))
+            play.RegisterBallBounce();
     }
 
     private void OnTriggerEnter2D(Collider2D other)

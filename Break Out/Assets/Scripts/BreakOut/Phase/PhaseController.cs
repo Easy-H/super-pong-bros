@@ -43,7 +43,11 @@ public class PhaseController : MonoBehaviour, IQuestReward
         if (idx >= _data.Length) return;
 
         nowPhase = idx;
-        Time.timeScale = _data[idx].TimeScale;
+        var play = GetComponentInParent<GUIPlay>();
+        if (play)
+            play.SetPhaseTimeScale(_data[idx].TimeScale);
+        else
+            Time.timeScale = _data[idx].TimeScale;
         _phaseCreator.SetData(_data[idx].CreateData);
         _phaseCreator.EnemyLevel = idx + 1;
         _phaseCreator.SpawnPositionLimit = StartingSpawnColumns + idx;

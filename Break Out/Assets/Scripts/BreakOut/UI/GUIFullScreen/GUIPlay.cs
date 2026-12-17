@@ -6,6 +6,10 @@ using TMPro;
 
 public class GUIPlay : GUICustomFullScreen, IPlayground {
 
+    private const float BounceSpeedGrowth = 0.2f;
+    private const float BounceGrowthScale = 20f;
+    private const float BounceLogBase = 10f;
+
     [SerializeField] private GameObject _pause;
     [SerializeField] private Graphic _pauseButtonGraphic;
     [SerializeField] private GraphicRaycaster _pauseButtonRaycaster;
@@ -22,6 +26,8 @@ public class GUIPlay : GUICustomFullScreen, IPlayground {
     private bool _paused;
     private bool _started;
     private float _resumeTimeScale;
+    private float _phaseTimeScale = 1f;
+    private int _bounceCount;
     private Coroutine _countdown;
 
     public bool IsPlaying => _isPlaying && !_paused && isActiveAndEnabled;
@@ -44,6 +50,7 @@ public class GUIPlay : GUICustomFullScreen, IPlayground {
 
         if (_started)
         {
+            if (IsPlaying) ApplyTimeScale();
             SetPauseButtonVisible(IsPlaying);
             return;
         }
@@ -55,6 +62,7 @@ public class GUIPlay : GUICustomFullScreen, IPlayground {
         _isPlaying = true;
         _scoreView.text = $"<mspace=\"0.45\">{ScoreDisplay}</mspace>";
         if (_phaseController != null) _phaseController.GameStart();
+        ApplyTimeScale();
         ConfigurePlayer();
         _player.GameStart();
         SetPauseButtonVisible(true);
@@ -65,10 +73,30 @@ public class GUIPlay : GUICustomFullScreen, IPlayground {
 
     protected virtual void ConfigurePlayer() { }
 
+    internal void SetPhaseTimeScale(float timeScale)
+    {
+        _phaseTimeScale = timeScale;
+        if (IsPlaying) ApplyTimeScale();
+    }
+
+    internal void RegisterBallBounce()
+    {
+        if (!IsPlaying) return;
+
+        _bounceCount++;
+        ApplyTimeScale();
+    }
+
+    private void ApplyTimeScale()
+    {
+        Time.timeScale = _phaseTimeScale + BounceSpeedGrowth * Mathf.Log(1f + _bounceCount / BounceGrowthScale, BounceLogBase);
+    }
+
     public virtual void GameOver()
     {
         _isPlaying = false;
         EndPause();
+        Time.timeScale = 1f;
         SetPauseButtonVisible(false);
         if (_phaseController != null) _phaseController.Stop();
         _gameOver.SetActive(true);
@@ -123,6 +151,7 @@ public class GUIPlay : GUICustomFullScreen, IPlayground {
     private void OnDisable()
     {
         EndPause();
+        if (_isPlaying) Time.timeScale = 1f;
     }
 
     public bool IsOverPauseButton(Vector2 screenPosition)
@@ -142,7 +171,7 @@ public class GUIPlay : GUICustomFullScreen, IPlayground {
         _isPlaying = false;
         EndPause();
         if (_phaseController != null) _phaseController.Stop();
-        Time.timeScale = 1f;
+        if (ReferenceEquals(GameManager.Instance.Playground, this)) Time.timeScale = 1f;
         base.Close();
     }
 
