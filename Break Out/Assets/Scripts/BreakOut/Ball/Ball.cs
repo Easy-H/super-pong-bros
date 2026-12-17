@@ -3,8 +3,53 @@ using ObjectPool;
 
 public class Ball : MonoBehaviour {
 
+    private const float StuckHorizontalSpeed = 1f;
+    private const float StuckDuration = 0.2f;
+
     private BallOwner _player;
+    private PlayerControl _playerControl;
+    private Rigidbody2D _body;
+    private Collider2D _ballCollider;
+    private Vector3 _baseScale;
+    private Vector2 _lastTravelDirection;
+    private Collider2D _sideWall;
+    private float _stuckTime;
     private int _bankshotCharge;
+
+    public Vector2 TravelDirection
+    {
+        get
+        {
+            Vector2 velocity = _body.linearVelocity;
+            return velocity.sqrMagnitude > 0.0001f ? velocity.normalized : _lastTravelDirection;
+        }
+    }
+
+    private void Awake()
+    {
+        _body = GetComponent<Rigidbody2D>();
+        _ballCollider = GetComponent<CircleCollider2D>();
+        _baseScale = transform.localScale;
+    }
+
+    private void FixedUpdate()
+    {
+        _lastTravelDirection = TravelDirection;
+        if (!_playerControl || !_sideWall || !_ballCollider.IsTouching(_sideWall) ||
+            Mathf.Abs(_body.linearVelocity.x) >= StuckHorizontalSpeed)
+        {
+            _stuckTime = 0f;
+            return;
+        }
+
+        _stuckTime += Time.fixedDeltaTime;
+        bool leftWall = _sideWall.bounds.center.x < _body.position.x;
+        if (_stuckTime < StuckDuration || !_playerControl.IsAtSideLimit(leftWall)) return;
+
+        GetComponent<Bounceable>().SetDir(new Vector2(leftWall ? 1f : -1f, -1f));
+        _lastTravelDirection = TravelDirection;
+        _stuckTime = 0f;
+    }
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
@@ -12,7 +57,11 @@ public class Ball : MonoBehaviour {
 
         bool sideWall = collision.collider.CompareTag("SideWall");
         if (sideWall || collision.collider.CompareTag("Wall")) {
-            if (sideWall && _player) _bankshotCharge = _player.BankshotBonus;
+            if (sideWall)
+            {
+                _sideWall = collision.collider;
+                if (_player) _bankshotCharge = _player.BankshotBonus;
+            }
             SoundManager.Instance.PlayEffect("Collide_Wall");
             return;
         }
@@ -30,7 +79,14 @@ public class Ball : MonoBehaviour {
             enemy.TakeBallHit(damage);
         }
         else
+        {
+            if (target is Player)
+            {
+                float heightFromPlayer = _body.position.y - collision.collider.bounds.center.y;
+                GetComponent<Bounceable>().EnsureVerticalBounce(_lastTravelDirection.y, heightFromPlayer);
+            }
             target.BallCollideAction();
+        }
 
     }
 
@@ -42,9 +98,14 @@ public class Ball : MonoBehaviour {
         other.gameObject.GetComponent<IPoolTarget>().Return();
     }
 
-    public void SetBallOwner(BallOwner owner)
+    public void SetBallOwner(BallOwner owner, float sizeMultiplier)
     {
+        transform.localScale = Vector3.Scale(_baseScale, new Vector3(sizeMultiplier, sizeMultiplier, 1f));
         _player = owner;
+        _playerControl = owner.GetComponent<PlayerControl>();
+        _sideWall = null;
+        _lastTravelDirection = Vector2.up;
+        _stuckTime = 0f;
         _bankshotCharge = 0;
     }
 
@@ -54,8 +115,9 @@ public class Ball : MonoBehaviour {
 
         BallOwner owner = _player;
         _player = null;
+        _playerControl = null;
         _bankshotCharge = 0;
-        owner.BallOut();
+        owner.BallOut(this);
         StatisticsManager.Instance.BallOut();
     }
 

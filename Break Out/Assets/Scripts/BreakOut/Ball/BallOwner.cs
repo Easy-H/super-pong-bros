@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using ObjectPool;
@@ -11,7 +12,7 @@ public class BallOwner : MonoBehaviour
     [SerializeField, Min(1)] private int _maxBallCount = 8;
     [SerializeField] float _ballCreateTime;
 
-    private int _nowBallCount;
+    private readonly List<Ball> _activeBalls = new List<Ball>();
     private int _ballQueueCount;
 
     private Coroutine _creation;
@@ -21,7 +22,16 @@ public class BallOwner : MonoBehaviour
 
     public void DoubleActiveBalls()
     {
-        QueueBalls(_nowBallCount);
+        int originalCount = _activeBalls.Count;
+        int available = _maxBallCount - originalCount - _ballQueueCount;
+        for (int i = 0; i < originalCount && available > 0; i++)
+        {
+            Ball source = _activeBalls[i];
+            if (!source || !source.isActiveAndEnabled) continue;
+
+            SpawnBall(source.transform.position, -source.TravelDirection);
+            available--;
+        }
     }
 
     public void CreateStartingBalls()
@@ -36,7 +46,7 @@ public class BallOwner : MonoBehaviour
 
     public void QueueBalls(int count)
     {
-        int available = _maxBallCount - _nowBallCount - _ballQueueCount;
+        int available = _maxBallCount - _activeBalls.Count - _ballQueueCount;
         _ballQueueCount += Mathf.Clamp(count, 0, available);
         if (_ballQueueCount > 0 && _creation == null)
             _creation = StartCoroutine(CreateQueuedBalls());
@@ -50,21 +60,29 @@ public class BallOwner : MonoBehaviour
             float delay = _nextCreationTime - Time.time;
             if (delay > 0f) yield return new WaitForSeconds(delay);
 
-            Transform ball = ObjectPoolManager.Instance.GetGameObject("Ball").transform;
-            ball.position = _ballCreatePos.position;
-            ball.GetComponent<Ball>().SetBallOwner(this);
-            if (_nowBallCount > 0)
+            Vector2? direction = null;
+            if (_activeBalls.Count > 0)
             {
                 float angle = Random.Range(-25f, 25f) * Mathf.Deg2Rad;
-                ball.GetComponent<Bounceable>().SetDir(new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)));
+                direction = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle));
             }
-            StatisticsManager.Instance.BallCreate();
-            _nowBallCount++;
+            SpawnBall(_ballCreatePos.position, direction);
             _ballQueueCount--;
             _nextCreationTime = Time.time + _ballCreateTime;
         }
 
         _creation = null;
+    }
+
+    private void SpawnBall(Vector3 position, Vector2? direction)
+    {
+        float sizeMultiplier = TryGetComponent(out Player player) ? player.BallSizeMultiplier : 1f;
+        Ball ball = ObjectPoolManager.Instance.GetGameObject("Ball").GetComponent<Ball>();
+        ball.transform.position = position;
+        ball.SetBallOwner(this, sizeMultiplier);
+        ball.GetComponent<Bounceable>().Launch(1f / sizeMultiplier, direction);
+        _activeBalls.Add(ball);
+        StatisticsManager.Instance.BallCreate();
     }
 
     private void OnEnable()
@@ -79,11 +97,10 @@ public class BallOwner : MonoBehaviour
         _creation = null;
     }
 
-    public void BallOut()
+    public void BallOut(Ball ball)
     {
-        if (_nowBallCount <= 0) return;
-        _nowBallCount--;
-        if (_nowBallCount > 0 || _ballQueueCount > 0) return;
+        if (!_activeBalls.Remove(ball)) return;
+        if (_activeBalls.Count > 0 || _ballQueueCount > 0) return;
         if (GetComponent<Player>().TryUseSafetyNet())
             CreateBall();
         else

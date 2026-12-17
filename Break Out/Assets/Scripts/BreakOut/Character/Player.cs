@@ -8,10 +8,13 @@ public class Player : Character, IBallTarget
     private int _extraStartingBalls;
     private float _shotInterval;
     private float _shotCooldown;
+    private float _ballLaunchInterval;
+    private float _ballLaunchCooldown;
     private bool _hasSafetyNet;
     private bool _safetyNetCharged;
 
     public int BankshotBonus { get; private set; }
+    public float BallSizeMultiplier { get; private set; } = 1f;
 
     public void ApplyParts(Part[] parts)
     {
@@ -37,6 +40,13 @@ public class Player : Character, IBallTarget
                 case Part.BankShotCoil:
                     BankshotBonus = power;
                     break;
+                case Part.HeavyBall:
+                    BallSizeMultiplier = 1f + power / 100f;
+                    break;
+                case Part.BallLauncher:
+                    _ballLaunchInterval = power;
+                    _ballLaunchCooldown = power;
+                    break;
             }
         }
     }
@@ -60,11 +70,19 @@ public class Player : Character, IBallTarget
     {
         if (!(GameManager.Instance.Playground is GUIScoringPlay play) || !play || !play.IsPlaying) return;
 
-        if (_shotInterval == 0f) return;
-        _shotCooldown -= Time.deltaTime;
-        if (_shotCooldown > 0f) return;
-        _shotCooldown += _shotInterval;
-        play.FireTurret(transform.position);
+        if (TickPartCooldown(_shotInterval, ref _shotCooldown))
+            play.FireTurret(transform.position);
+        if (TickPartCooldown(_ballLaunchInterval, ref _ballLaunchCooldown))
+            GetComponent<BallOwner>().CreateBall();
+    }
+
+    private static bool TickPartCooldown(float interval, ref float cooldown)
+    {
+        if (interval <= 0f) return false;
+        cooldown -= Time.deltaTime;
+        if (cooldown > 0f) return false;
+        cooldown += interval;
+        return true;
     }
 
     public void CollectItem(bool heal)

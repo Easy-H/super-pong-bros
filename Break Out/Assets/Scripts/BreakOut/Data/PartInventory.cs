@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
-public enum Part { ExtraBall, Health, Turret, SafetyNet, BankShotCoil }
+public enum Part { ExtraBall, Health, Turret, SafetyNet, BankShotCoil, HeavyBall, BallLauncher }
 
 public readonly struct PartDefinition
 {
@@ -44,7 +44,9 @@ public static class PartInventory
         new("Heart", "+1 max HP", "health", 1),
         new("Auto Turret", "1 damage every 5s", "turret", 5),
         new("Safety Net", "Saves the last ball; recharges on HP loss", "safety_net", 1),
-        new("Bankshot Coil", "Side wall charges next enemy hit (+1 damage)", "bankshot_coil", 1)
+        new("Bankshot Coil", "Side wall charges next enemy hit (+1 damage)", "bankshot_coil", 1),
+        new("Heavy Ball", "1.25x ball size, 20% slower", "ball", 25),
+        new("Ball Launcher", "Launches a ball every 15s", "ball", 15)
     };
 
     private static readonly DailyMission[] Missions =
@@ -279,6 +281,14 @@ public static class PartInventory
         Progress progress = string.IsNullOrEmpty(json) ? new Progress() :
             JsonUtility.FromJson<Progress>(json) ?? new Progress();
         if (progress.remaining != null && progress.remaining.Length == PartCount) return progress;
+
+        if (progress.remaining != null && progress.slots?.Length == SlotCount)
+        {
+            Array.Resize(ref progress.remaining, PartCount);
+            FillOffer(progress);
+            Write(progress);
+            return progress;
+        }
 
         progress.remaining = new int[PartCount];
         progress.slots = new[] { EmptySlot, EmptySlot };

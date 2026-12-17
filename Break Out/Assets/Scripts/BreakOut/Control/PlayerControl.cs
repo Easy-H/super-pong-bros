@@ -58,5 +58,12 @@ public class PlayerControl : MonoBehaviour
         transform.position = new Vector3(Mathf.Clamp(xPos, _min.x, _max.x), Mathf.Clamp(yPos, _min.y, _max.y), transform.position.z);
 
     }
+
+    public bool IsAtSideLimit(bool left)
+    {
+        const float sideLimitTolerance = 0.05f;
+        float x = transform.position.x;
+        return left ? x <= _min.x + sideLimitTolerance : x >= _max.x - sideLimitTolerance;
+    }
     
 }
