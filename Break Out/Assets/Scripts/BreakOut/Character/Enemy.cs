@@ -5,6 +5,27 @@ public class Enemy : Character, IBallTarget {
     [SerializeField] private string _name;
     [SerializeField] private int _score = 100;
 
+    public int Level { get; private set; } = 1;
+
+    public void SetLevel(int level)
+    {
+        int previousLevel = Level;
+        Level = Mathf.Max(1, level);
+
+        bool armed = false;
+        foreach (var creator in GetComponentsInChildren<ObjectPoolCreator>(true))
+        {
+            if (!creator.IsWeapon) continue;
+            creator.EnemyLevel = Level;
+            armed = true;
+        }
+
+        if (!armed && Level != previousLevel)
+            _status.IncreaseMaxHP(Level - previousLevel);
+        else
+            _status.SetHPMax();
+    }
+
     public void BallCollideAction()
     {
         TakeBallHit(1);

@@ -117,11 +117,6 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8722877316774187876, guid: ead22efe2b1f8dc428e0baad9ad828fe,
         type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0.72
-      objectReference: {fileID: 0}
-    - target: {fileID: 8722877316774187876, guid: ead22efe2b1f8dc428e0baad9ad828fe,
-        type: 3}
       propertyPath: m_RootOrder
       value: 0
       objectReference: {fileID: 0}
@@ -368,6 +363,7 @@ MonoBehaviour:
     CreateSound: {fileID: 0}
   _createPos:
   - {fileID: 6252427360393681605}
+  _baseShotsPerAttack: 1
 --- !u!4 &6252427360393681605 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3021555694081779865, guid: 1a5f919bd4841ac469657cad7a623ca2,

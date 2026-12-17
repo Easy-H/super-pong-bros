@@ -51,6 +51,7 @@ MonoBehaviour:
     CreateSound: {fileID: 0}
   _createPos:
   - {fileID: 2637323121430480521}
+  _baseShotsPerAttack: 1
 --- !u!1 &5668926902713703948
 GameObject:
   m_ObjectHideFlags: 0
@@ -102,6 +103,7 @@ MonoBehaviour:
     CreateSound: {fileID: 0}
   _createPos:
   - {fileID: 5668926902713703946}
+  _baseShotsPerAttack: 1
 --- !u!1001 &72487306900018263
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -152,11 +154,6 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 21300000, guid: 02d312e16ba163e49b619ae3bdcef9f1,
         type: 3}
-    - target: {fileID: 8722877316774187876, guid: ead22efe2b1f8dc428e0baad9ad828fe,
-        type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0.72
-      objectReference: {fileID: 0}
     - target: {fileID: 8722877316774187876, guid: ead22efe2b1f8dc428e0baad9ad828fe,
         type: 3}
       propertyPath: m_RootOrder

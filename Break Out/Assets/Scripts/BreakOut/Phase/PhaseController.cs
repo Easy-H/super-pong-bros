@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class PhaseController : MonoBehaviour, IQuestReward
 {
+    private const int StartingSpawnColumns = 4;
+
     [SerializeField] private ObjectPoolCreator _phaseCreator;
     [SerializeField] private PhaseData[] _data;
     
@@ -43,6 +45,8 @@ public class PhaseController : MonoBehaviour, IQuestReward
         nowPhase = idx;
         Time.timeScale = _data[idx].TimeScale;
         _phaseCreator.SetData(_data[idx].CreateData);
+        _phaseCreator.EnemyLevel = idx + 1;
+        _phaseCreator.SpawnPositionLimit = StartingSpawnColumns + idx;
 
         if (nowPhase + 1 >= _data.Length && !_bossPrefab) return;
 
@@ -62,6 +66,11 @@ public class PhaseController : MonoBehaviour, IQuestReward
         if (_enemySpawnTimer != null) _enemySpawnTimer.enabled = false;
         // The boss's own wave timer supplies reinforcements during the encounter.
         var boss = Instantiate(_bossPrefab, new Vector3(0f, 6f, 0f), Quaternion.identity, transform);
+        foreach (var creator in boss.GetComponentsInChildren<ObjectPoolCreator>(true))
+        {
+            if (!creator.IsWeapon)
+                creator.EnemyLevel = _phaseCreator.EnemyLevel;
+        }
         _boss = boss.GetComponent<BossEnemy>();
         _boss.Defeated += OnBossDefeated;
     }
