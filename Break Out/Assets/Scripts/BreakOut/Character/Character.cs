@@ -33,7 +33,7 @@ public class Character : MonoBehaviour
         _cancellation?.Dispose();
     }
 
-    public void GetDamaged(int amount)
+    public virtual void GetDamaged(int amount)
     {
         _status.TakeDamage(amount);
 

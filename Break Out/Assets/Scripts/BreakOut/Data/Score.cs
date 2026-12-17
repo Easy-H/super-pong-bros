@@ -6,6 +6,7 @@ public class Score : IDictionaryable<Score>
 
     public string userId;
     public int score;
+    public string displayName;
 
     public Score()
     {
@@ -13,10 +14,11 @@ public class Score : IDictionaryable<Score>
         score = 0;
     }
 
-    public Score(string userId, int score)
+    public Score(string userId, int score, string displayName = null)
     {
         this.userId = userId;
         this.score = score;
+        this.displayName = displayName ?? userId;
     }
 
     public IDictionary<string, object> ToDictionary()
@@ -25,6 +27,7 @@ public class Score : IDictionaryable<Score>
 
         newScoreMap["userId"] = userId;
         newScoreMap["score"] = score;
+        newScoreMap["displayName"] = displayName ?? userId;
 
         return newScoreMap;
     }
@@ -37,7 +40,8 @@ public class Score : IDictionaryable<Score>
             return false;
 
         userId = value["userId"].ToString();
-        score = int.Parse(value["score"].ToString());
+        if (value["score"] == null || !int.TryParse(value["score"].ToString(), out score)) return false;
+        displayName = value.TryGetValue("displayName", out object name) ? name?.ToString() ?? userId : userId;
 
         return true;
     }

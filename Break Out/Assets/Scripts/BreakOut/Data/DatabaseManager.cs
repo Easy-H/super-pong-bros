@@ -1,119 +1,209 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
-using EasyH;
+using System.Text;
+using System.Threading.Tasks;
 using EasyH.Unity;
-using EasyH.Tool.DBKit;
-using System.Linq;
+using UnityEngine;
+using UnityEngine.Networking;
+#if UNITY_WEBGL && !UNITY_EDITOR
+using System.Runtime.InteropServices;
+#else
+using Firebase.Auth;
+#endif
 
-public class FirebaseWebGLScoreConnector :
-    FirebaseWebGLConnector<string, Score> { }
-
-public class DatabaseManager : MonoSingleton<DatabaseManager>,
-    IObservable<IList<Score>>
+public class DatabaseManager : MonoSingleton<DatabaseManager>
 {
+    private const string Endpoint = "https://us-central1-superpongbros.cloudfunctions.net/ranking";
+    private const string QueueKey = "Ranking.PendingRuns";
 
-    private int _scoreLeaderCnt = 20;
+    [Serializable]
+    public class Row { public string displayName; public int score; }
 
-    private readonly ISet<IObserver<IList<Score>>> _observers
-        = new HashSet<IObserver<IList<Score>>>();
-    private IDatabaseConnector<string, Score> _dbConnector;
+    [Serializable]
+    public class Award { public int index, rank; public bool champion; }
 
-    public IDictionary<string, Score> _dic;
-
-    public IDisposable Subscribe(IObserver<IList<Score>> observer)
+    [Serializable]
+    public class Reply
     {
-        if (!_observers.Contains(observer))
-        {
-            _observers.Add(observer);
-            if (_dic != null)
-            {
-                observer.OnNext(GetScoreLeader());
-            }
-        }
+        public string runId, state, error;
+        public int current, index, credits;
+        public long serverTime, endsAt;
+        public Row[] scores;
+        public Award[] awards;
+    }
 
-        return new Unsubscriber<IList<Score>>(_observers, observer);
+    [Serializable]
+    private class Request
+    {
+        public string action, selection, runId, displayName;
+        public int score;
+    }
+
+    [Serializable]
+    private class PendingRuns { public List<Request> items = new List<Request>(); }
+
+    private PendingRuns _pending;
+    private Task<string> _authentication;
+    private bool _sending;
+    public string SubmissionStatus { get; private set; }
+    public bool HasPending => _pending.items.Count > 0;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [DllImport("__Internal")]
+    private static extern void FirebaseRankingToken(string receiver);
+
+    private TaskCompletionSource<string> _webToken;
+    public void OnRankingToken(string token) => _webToken?.TrySetResult(token);
+
+    private IEnumerator ExpireToken(TaskCompletionSource<string> token)
+    {
+        yield return new WaitForSecondsRealtime(10);
+        token.TrySetException(new TimeoutException("Ranking sign-in timed out"));
+    }
+#endif
+
+    private void Start()
+    {
+        if (Application.isPlaying) _ = Flush();
     }
 
     protected override void OnCreate()
     {
-        _dic = new Dictionary<string, Score>();
-        
-#if !UNITY_WEBGL || UNITY_EDITOR
-        _dbConnector = new FirebaseConnector<string, Score>();
-#else
-        _dbConnector
-            = gameObject.AddComponent<FirebaseWebGLScoreConnector>();
-#endif
-        _dbConnector.Connect(new string[1] { "Leader" });
-        GetLeader();
+        _pending = JsonUtility.FromJson<PendingRuns>(PlayerPrefs.GetString(QueueKey, "{}")) ?? new PendingRuns();
+        if (_pending.items == null) _pending.items = new List<Request>();
     }
 
-    public void AddScoreToLeaders(int score)
+    public async Task<string> StartRun()
     {
-        _dbConnector.AddRecord(new Score(
-            PlayerManager.Instance.PlayerName, score));
+        return (await Send(new Request { action = "start" })).runId;
+    }
 
-        IList<Score> scoreList = GetScoreLeader();
+    public Task<Reply> Board(string selection) => Send(new Request { action = "board", selection = selection });
+    public Task<Reply> Profile() => Send(new Request { action = "profile" });
 
-        if (scoreList == null) return;
-
-        if (scoreList.Count < _scoreLeaderCnt) return;
-
-        int targetScore = scoreList[_scoreLeaderCnt].score;
-
-        IList<IDatabaseConnector<string, Score>.UpdateLog> updates
-            = new List<IDatabaseConnector<string, Score>.UpdateLog>();
-
-        foreach (var s in _dic)
+    public void Submit(string runId, int score)
+    {
+        _pending.items.Add(new Request
         {
-            if (s.Value.score >= targetScore) continue;
-
-            updates.Add(
-                new IDatabaseConnector<string, Score>.
-                    UpdateLog(s.Key, null));
-        }
-
-        _dbConnector.UpdateRecord(updates.ToArray());
-
-    }
-
-    public void GetLeader()
-    {
-        _dbConnector.GetAllRecord(GetLeaderCallback, (msg) => { });
-
-    }
-
-    public void GetLeaderCallback(IDictionary<string, Score> data)
-    {
-        _dic = data;
-        Notify();
-        
-    }
-
-    private IList<Score> GetScoreLeader()
-    {
-        if (_dic == null) return null;
-
-        List<Score> ret = _dic.Values.ToList();
-        ret.Sort((a, b) =>
-        {
-            return -a.score.CompareTo(b.score);
+            action = "submit",
+            runId = runId,
+            score = Mathf.Max(0, score),
+            displayName = PlayerManager.Instance.PlayerName
         });
-
-        return ret;
-        
+        SaveQueue();
+        _ = Flush();
     }
 
-    private void Notify()
+    public async Task Flush()
     {
-        if (_dic == null) return;
-
-        IList<Score> ret = GetScoreLeader();
-        
-        foreach (IObserver<IList<Score>> target in _observers)
+        if (_sending || !HasPending) return;
+        _sending = true;
+        SubmissionStatus = "Submitting ranked result...";
+        bool rejected = false;
+        try
         {
-            target.OnNext(ret);
+            while (HasPending)
+            {
+                using var response = await Post(_pending.items[0]);
+                if (response.responseCode != 400 && response.responseCode != 403 && response.responseCode != 410)
+                    Read(response);
+                else
+                    rejected = true;
+                _pending.items.RemoveAt(0);
+                SaveQueue();
+            }
+            SubmissionStatus = rejected ? "A ranked result was rejected" : "Ranked result submitted";
+        }
+        catch (Exception)
+        {
+            SubmissionStatus = "Submission pending. Select Retry to resend.";
+        }
+        finally
+        {
+            _sending = false;
         }
     }
 
+    private void SaveQueue()
+    {
+        PlayerPrefs.SetString(QueueKey, JsonUtility.ToJson(_pending));
+        PlayerPrefs.Save();
+    }
+
+    private async Task<Reply> Send(Request request)
+    {
+        using var response = await Post(request);
+        return Read(response);
+    }
+
+    private static Reply Read(UnityWebRequest response)
+    {
+        if (response.result != UnityWebRequest.Result.Success)
+            throw new InvalidOperationException(response.error);
+        return JsonUtility.FromJson<Reply>(response.downloadHandler.text);
+    }
+
+    private async Task<UnityWebRequest> Post(Request request)
+    {
+        string token = null;
+        if (request.action != "board")
+        {
+            var authentication = _authentication ??= GetToken();
+            try { token = await authentication; }
+            finally
+            {
+                if (_authentication == authentication) _authentication = null;
+            }
+        }
+
+        var response = new UnityWebRequest(Endpoint, "POST");
+        response.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonUtility.ToJson(request)));
+        response.downloadHandler = new DownloadHandlerBuffer();
+        response.SetRequestHeader("Content-Type", "application/json");
+        if (token != null) response.SetRequestHeader("Authorization", "Bearer " + token);
+        response.timeout = 10;
+        try
+        {
+            var operation = response.SendWebRequest();
+            if (!operation.isDone)
+            {
+                var completed = new TaskCompletionSource<bool>();
+                operation.completed += _ => completed.TrySetResult(true);
+                await completed.Task;
+            }
+            return response;
+        }
+        catch
+        {
+            response.Dispose();
+            throw;
+        }
+    }
+
+    private async Task<string> GetToken()
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        _webToken = new TaskCompletionSource<string>();
+        var token = _webToken.Task;
+        StartCoroutine(ExpireToken(_webToken));
+        FirebaseRankingToken(gameObject.name);
+#else
+        var token = GetNativeToken();
+        if (await Task.WhenAny(token, Task.Delay(10000)) != token)
+            throw new TimeoutException("Ranking sign-in timed out");
+#endif
+        string value = await token;
+        if (string.IsNullOrEmpty(value)) throw new InvalidOperationException("Ranking sign-in failed");
+        return value;
+    }
+
+#if !UNITY_WEBGL || UNITY_EDITOR
+    private static async Task<string> GetNativeToken()
+    {
+        var auth = FirebaseAuth.DefaultInstance;
+        var user = auth.CurrentUser ?? (await auth.SignInAnonymouslyAsync()).User;
+        return await user.TokenAsync(false);
+    }
+#endif
 }

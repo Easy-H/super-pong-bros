@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 8916057306792017332}
   - component: {fileID: 8916057306792017331}
   - component: {fileID: 8916057306792017330}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Enemy_Boss_Default
   m_TagString: Enemy
   m_Icon: {fileID: 0}
@@ -31,7 +31,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 8, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 8916057306833403962}
@@ -94,7 +94,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b0d5518ed02203b40a9637d17f3e7ecf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _stat: {fileID: 6333254583154950981}
+  _status: {fileID: 6333254583154950981}
   _gaugeUI: {fileID: 6709929049791949499}
   _dieEvent:
     m_PersistentCalls:
@@ -114,8 +114,8 @@ MonoBehaviour:
   _damagedEvent:
     m_PersistentCalls:
       m_Calls: []
-  _name: 
-  _score: 100
+  _name: Queen Bee
+  _score: 1500
 --- !u!61 &8916057306792017331
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -177,7 +177,7 @@ Rigidbody2D:
   m_Mass: 1
   m_LinearDamping: 0
   m_AngularDamping: 0.05
-  m_GravityScale: 1
+  m_GravityScale: 0
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -241,7 +241,7 @@ PrefabInstance:
     - target: {fileID: 2783864530054814711, guid: 9d34e44fbe20bff4bb83ee242d8bf91e,
         type: 3}
       propertyPath: _frameSize
-      value: 0.1
+      value: 0.05
       objectReference: {fileID: 0}
     - target: {fileID: 2783864530054814711, guid: 9d34e44fbe20bff4bb83ee242d8bf91e,
         type: 3}
@@ -381,12 +381,12 @@ PrefabInstance:
     - target: {fileID: 8978826657201013582, guid: 9d34e44fbe20bff4bb83ee242d8bf91e,
         type: 3}
       propertyPath: m_SizeDelta.x
-      value: -0.2
+      value: -0.1
       objectReference: {fileID: 0}
     - target: {fileID: 8978826657201013582, guid: 9d34e44fbe20bff4bb83ee242d8bf91e,
         type: 3}
       propertyPath: m_SizeDelta.y
-      value: -0.2
+      value: -0.1
       objectReference: {fileID: 0}
     - target: {fileID: 8978826657201013582, guid: 9d34e44fbe20bff4bb83ee242d8bf91e,
         type: 3}

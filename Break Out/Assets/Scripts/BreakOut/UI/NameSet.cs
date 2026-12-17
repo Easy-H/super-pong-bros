@@ -7,6 +7,11 @@ public class NameSet : MonoBehaviour
 {
     [SerializeField] InputField _name;
 
+    private void OnEnable()
+    {
+        _name.SetTextWithoutNotify(PlayerManager.Instance.PlayerName);
+    }
+
     public void OpenKeyboard() {
         TouchScreenKeyboard.Open("", TouchScreenKeyboardType.Default);
     }

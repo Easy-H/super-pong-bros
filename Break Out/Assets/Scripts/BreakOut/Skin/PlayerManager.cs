@@ -8,6 +8,7 @@ public class PlayerManager : Singleton<PlayerManager>
     private IList<CharacterInfor> _infor;
     public int NowKey { get; set; }
 
+    private const string NameKey = "player.displayName";
     private string name;
     
     public string PlayerName
@@ -15,19 +16,18 @@ public class PlayerManager : Singleton<PlayerManager>
         get { return name; }
         set
         {
-            if (value.Equals(string.Empty))
-            {
-                name = "Pong";
-                return;
-            }
-            name = value;
+            if (string.IsNullOrWhiteSpace(value)) return;
+            name = value.Trim();
+            if (name.Length > 20) name = name.Substring(0, 20);
+            UnityEngine.PlayerPrefs.SetString(NameKey, name);
+            UnityEngine.PlayerPrefs.Save();
         }
     }
 
     // Start is called before the first frame update
     protected override void OnCreate() {
         
-        PlayerName = "Pong";
+        name = UnityEngine.PlayerPrefs.GetString(NameKey, "Pong");
         _infor = new List<CharacterInfor>();
 
         IListConnector<string> lc = new JsonListConnector<string>();

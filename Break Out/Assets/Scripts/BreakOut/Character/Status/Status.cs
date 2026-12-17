@@ -37,6 +37,12 @@ public class Status : MonoBehaviour, IStatus
         return _maxHP;
     }
 
+    public void IncreaseMaxHP(int amount)
+    {
+        _maxHP += amount;
+        SetHPMax();
+    }
+
     public void SetHPMax()
     {
         _nowHP = _maxHP;

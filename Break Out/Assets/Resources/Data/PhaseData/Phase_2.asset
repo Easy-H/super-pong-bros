@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c91db4bd937b56d42b9effd30396db92, type: 3}
   m_Name: Phase_2
   m_EditorClassIdentifier: 
-  QuestData: killAllEnemy,10
+  QuestData: killAllEnemy,18
   CreateData:
     CreatePath:
     - Enemy_Gray

@@ -8,21 +8,30 @@ public class RoutineEventExecutor : MonoBehaviour {
     [SerializeField] private float _timeCycle = 10f;
     [SerializeField] private float _spendTime = 0f;
 
+    [SerializeField] private bool _resetOnEnable = true;
+
     private float _timeSpend;
 
-    private void OnEnable()
+    public void ResetTimer()
     {
         _timeSpend = _spendTime;
     }
 
+    private void OnEnable()
+    {
+        if (_resetOnEnable) ResetTimer();
+    }
+
     private void Update()
     {
-        _timeSpend += Time.deltaTime;
+        float delta = Time.deltaTime;
+        if (delta <= 0f) return;
 
+        _timeSpend += delta;
         if (_timeSpend < _timeCycle) return;
 
-        _event.Invoke();
         _timeSpend -= _timeCycle;
+        _event.Invoke();
 
     }
 }

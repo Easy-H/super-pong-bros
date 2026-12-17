@@ -1,0 +1,21 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "scores",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "score", "order": "DESCENDING"},
+        {"fieldPath": "submittedAt", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "rankingAllTime",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "score", "order": "DESCENDING"},
+        {"fieldPath": "submittedAt", "order": "ASCENDING"}
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

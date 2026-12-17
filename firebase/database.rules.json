@@ -1,0 +1,6 @@
+{
+  "rules": {
+    "Leader": {".read": true},
+    "SeasonLeaders": {"Season1": {".read": true}}
+  }
+}

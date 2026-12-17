@@ -51,6 +51,7 @@ MonoBehaviour:
     CreateSound: {fileID: 0}
   _createPos:
   - {fileID: 2637323121430480521}
+  _baseShotsPerAttack: 1
 --- !u!1 &5668926902713703948
 GameObject:
   m_ObjectHideFlags: 0
@@ -102,6 +103,7 @@ MonoBehaviour:
     CreateSound: {fileID: 0}
   _createPos:
   - {fileID: 5668926902713703946}
+  _baseShotsPerAttack: 1
 --- !u!1001 &72487306900018263
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -205,6 +207,26 @@ PrefabInstance:
     - target: {fileID: 8722877316774187876, guid: ead22efe2b1f8dc428e0baad9ad828fe,
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8938274259647223372, guid: ead22efe2b1f8dc428e0baad9ad828fe,
+        type: 3}
+      propertyPath: m_SizeDelta.x
+      value: -0.10000001
+      objectReference: {fileID: 0}
+    - target: {fileID: 8938274259647223372, guid: ead22efe2b1f8dc428e0baad9ad828fe,
+        type: 3}
+      propertyPath: m_SizeDelta.y
+      value: -0.099999994
+      objectReference: {fileID: 0}
+    - target: {fileID: 8938274259647223372, guid: ead22efe2b1f8dc428e0baad9ad828fe,
+        type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8938274259647223372, guid: ead22efe2b1f8dc428e0baad9ad828fe,
+        type: 3}
+      propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []

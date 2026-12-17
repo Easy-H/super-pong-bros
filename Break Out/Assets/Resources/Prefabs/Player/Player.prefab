@@ -92,7 +92,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 1078997504465050589}
         m_TargetAssemblyTypeName: BallOwner, Assembly-CSharp
-        m_MethodName: CreateBall
+        m_MethodName: CreateBallsAfterDamage
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -109,7 +109,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 1078997504465050589}
         m_TargetAssemblyTypeName: BallOwner, Assembly-CSharp
-        m_MethodName: CreateBall
+        m_MethodName: CreateStartingBalls
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -131,8 +131,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26987f23282dc384081c06415a4372c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _maxHP: 5
-  _nowHP: 5
+  _maxHP: 3
+  _nowHP: 3
 --- !u!114 &1078997504465050589
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -161,7 +161,8 @@ MonoBehaviour:
           m_BoolArgument: 0
         m_CallState: 2
   _ballCreatePos: {fileID: 274745537957799552}
-  _goalBallCount: 1
+  _startingBallCount: 1
+  _maxBallCount: 8
   _ballCreateTime: 0.5
 --- !u!114 &2786000242816818565
 MonoBehaviour:

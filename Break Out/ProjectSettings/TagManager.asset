@@ -13,6 +13,7 @@ TagManager:
   - InforLine
   - Canvas
   - Wall
+  - SideWall
   layers:
   - Default
   - TransparentFX
