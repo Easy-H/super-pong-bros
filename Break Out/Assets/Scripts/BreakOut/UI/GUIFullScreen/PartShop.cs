@@ -14,7 +14,6 @@ public class PartShop : MonoBehaviour
     [SerializeField] private PartShopCard _card;
     [SerializeField] private Button _previous;
     [SerializeField] private Button _next;
-    [SerializeField] private TextMeshProUGUI _purchaseModeLabel;
     [SerializeField] private TextMeshProUGUI _empty;
     [SerializeField] private TextMeshProUGUI[] _missionLabels;
     [SerializeField] private Button[] _claimButtons;
@@ -23,7 +22,6 @@ public class PartShop : MonoBehaviour
     private readonly List<Part> _parts = new List<Part>();
     private int _partIndex;
     private int _selectedSlot;
-    private bool _draw;
     private int _offerVersion;
     private float _nextPurchaseTime;
     private string _missionDate;
@@ -68,7 +66,6 @@ public class PartShop : MonoBehaviour
             return;
         }
 
-        _draw = _screen == Screen.Shop;
         if (_screen == Screen.Management)
         {
             for (int slot = 0; slot < _slots.Length; slot++)
@@ -86,20 +83,15 @@ public class PartShop : MonoBehaviour
 
     public void NextPart() => Browse(1);
 
-    public void TogglePurchaseMode()
-    {
-        _draw = !_draw;
-        _partIndex = 0;
-        RefreshCatalog(resetShelf: true);
-    }
-
     private void OpenDraw()
     {
-        if (!_draw || _parts.Count == 0 || PartInventory.Credits < PartInventory.DrawPrice) return;
+        if (PartInventory.Credits < PartInventory.DrawPrice) return;
+        var offered = _parts.FindAll(PartInventory.IsOffered);
+        if (offered.Count == 0) return;
 
         GUIPartsPopUp modal = GUIPartsPopUp.Create(GUIPartsPopUp.Modal.Draw);
         if (!modal) return;
-        Part[] offers = _parts.ToArray();
+        Part[] offers = offered.ToArray();
         for (int i = offers.Length - 1; i > 0; i--)
         {
             int other = Random.Range(0, i + 1);
@@ -131,8 +123,7 @@ public class PartShop : MonoBehaviour
         }
         else if (_screen == Screen.Shop)
         {
-            // Ignore a second press on a card that just changed to another part.
-            if (_draw || Time.unscaledTime < _nextPurchaseTime ||
+            if (Time.unscaledTime < _nextPurchaseTime ||
                 !PartInventory.Buy(part, false, _offerVersion)) return;
             _nextPurchaseTime = Time.unscaledTime + 0.5f;
         }
@@ -168,8 +159,7 @@ public class PartShop : MonoBehaviour
         for (int i = 0; i < PartInventory.PartCount; i++)
         {
             Part part = (Part)i;
-            if (manage ? PartInventory.IsOwned(part) :
-                !PartInventory.IsOwned(part) && (!_draw || PartInventory.IsOffered(part)))
+            if (!manage || PartInventory.IsOwned(part) || PartInventory.EquippedSlot(part) >= 0)
                 _parts.Add(part);
         }
 
@@ -177,13 +167,9 @@ public class PartShop : MonoBehaviour
         _partIndex = Mathf.Clamp(_partIndex, 0, Mathf.Max(0, _parts.Count - 1));
         if (!manage)
         {
-            _purchaseModeLabel.text = _draw
-                ? $"DIRECT ({PartInventory.DirectPrice})"
-                : $"DRAW ({PartInventory.DrawPrice})";
-            _shopShelf.gameObject.SetActive(!_draw);
-            if (!_draw) _shopShelf.SetParts(_parts, resetShelf);
-            _drawButton.gameObject.SetActive(_draw && _parts.Count > 0);
-            _drawButton.interactable = PartInventory.Credits >= PartInventory.DrawPrice;
+            _shopShelf.SetParts(_parts, resetShelf);
+            _drawButton.interactable = _parts.Exists(PartInventory.IsOffered) &&
+                PartInventory.Credits >= PartInventory.DrawPrice;
         }
         DisplayPart();
     }
@@ -196,14 +182,14 @@ public class PartShop : MonoBehaviour
             for (int slot = 0; slot < _slots.Length; slot++)
                 _slots[slot].Show(PartInventory.EquippedAt(slot), slot == _selectedSlot);
         }
-        else if (!_draw)
+        else
         {
             _shopShelf.HighlightPart(_partIndex);
         }
 
         bool hasPart = _parts.Count > 0;
         _empty.gameObject.SetActive(!hasPart);
-        bool showCard = hasPart && (manage || !_draw);
+        bool showCard = hasPart;
         _card.gameObject.SetActive(showCard);
         if (manage)
         {

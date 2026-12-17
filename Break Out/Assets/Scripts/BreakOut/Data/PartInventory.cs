@@ -113,10 +113,10 @@ public static class PartInventory
     public static bool Buy(Part part, bool draw, int offerVersion)
     {
         int price = draw ? DrawPrice : DirectPrice;
-        if (IsOwned(part) || Data.credits < price || offerVersion != Data.offerVersion ||
+        if (Data.credits < price || offerVersion != Data.offerVersion ||
             (draw && !IsOffered(part))) return false;
 
-        Data.remaining[(int)part] = UsesPerPart;
+        Data.remaining[(int)part] += UsesPerPart;
         Data.credits -= price;
         Data.offer = 0;
         FillOffer(Data);
@@ -128,7 +128,7 @@ public static class PartInventory
 
     public static bool EquipInSlot(int slot, Part part)
     {
-        if (slot < 0 || slot >= SlotCount || !IsOwned(part)) return false;
+        if (slot < 0 || slot >= SlotCount) return false;
 
         int previousSlot = EquippedSlot(part);
         if (previousSlot == slot)
@@ -137,6 +137,7 @@ public static class PartInventory
         }
         else
         {
+            if (!IsOwned(part)) return false;
             if (previousSlot >= 0)
                 Data.slots[previousSlot] = Data.slots[slot];
             Data.slots[slot] = (int)part;
@@ -152,16 +153,31 @@ public static class PartInventory
         for (int slot = 0; slot < SlotCount; slot++)
         {
             int part = Data.slots[slot];
-            if (part == EmptySlot) continue;
+            if (part == EmptySlot || Data.remaining[part] <= 0) continue;
             used.Add((Part)part);
-            if (--Data.remaining[part] == 0) Data.slots[slot] = EmptySlot;
+            Data.remaining[part]--;
         }
         if (used.Count > 0)
         {
-            FillOffer(Data);
             Save();
         }
         return used.ToArray();
+    }
+
+    public static string GetLoadoutWarning()
+    {
+        var depleted = new List<string>(SlotCount);
+        bool hasUsablePart = false;
+        for (int slot = 0; slot < SlotCount; slot++)
+        {
+            Part? part = EquippedAt(slot);
+            if (!part.HasValue) continue;
+            if (IsOwned(part.Value)) hasUsablePart = true;
+            else depleted.Add(Definition(part.Value).Name);
+        }
+
+        if (depleted.Count > 0) return $"No uses remaining for:\n{string.Join("\n", depleted)}";
+        return hasUsablePart ? null : "No parts equipped.";
     }
 
     private static void FillOffer(Progress progress)
@@ -171,7 +187,7 @@ public static class PartInventory
         for (int part = 0; part < PartCount; part++)
         {
             if ((progress.offer & (1 << part)) != 0) count++;
-            else if (progress.remaining[part] == 0) available.Add(part);
+            else available.Add(part);
         }
 
         var random = new System.Random();
@@ -280,7 +296,13 @@ public static class PartInventory
         string json = PlayerPrefs.GetString(SaveKey, string.Empty);
         Progress progress = string.IsNullOrEmpty(json) ? new Progress() :
             JsonUtility.FromJson<Progress>(json) ?? new Progress();
-        if (progress.remaining != null && progress.remaining.Length == PartCount) return progress;
+        if (progress.remaining != null && progress.remaining.Length == PartCount)
+        {
+            int previousOffers = progress.offer;
+            FillOffer(progress);
+            if (progress.offer != previousOffers) Write(progress);
+            return progress;
+        }
 
         if (progress.remaining != null && progress.slots?.Length == SlotCount)
         {

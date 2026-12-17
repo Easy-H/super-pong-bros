@@ -45,7 +45,7 @@ public class PartShopCard : MonoBehaviour, IDragHandler, IEndDragHandler
             _icon.sprite = LoadIcon(part);
             _icon.enabled = _icon.sprite != null;
         }
-        int remaining = manage ? PartInventory.Remaining(part) : PartInventory.UsesPerPart;
+        int remaining = PartInventory.Remaining(part);
         _description.text = $"<size=36>{definition.Name}</size>\n{definition.Effect}\n{remaining} runs left";
 
         if (manage)
@@ -55,11 +55,11 @@ public class PartShopCard : MonoBehaviour, IDragHandler, IEndDragHandler
             _label.text = equippedSlot == selectedSlot ? "UNEQUIP" :
                 equippedSlot >= 0 ? (targetOccupied ? "SWAP" : "MOVE") :
                 targetOccupied ? "REPLACE" : "EQUIP";
-            _button.interactable = true;
+            _button.interactable = remaining > 0 || equippedSlot == selectedSlot;
             return;
         }
 
-        _label.text = $"BUY {price}";
+        _label.text = $"BUY +{PartInventory.UsesPerPart}  ({price})";
         _button.interactable = PartInventory.Credits >= price;
     }
 

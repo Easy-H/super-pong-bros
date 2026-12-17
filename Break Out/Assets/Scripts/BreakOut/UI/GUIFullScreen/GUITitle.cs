@@ -41,6 +41,18 @@ public class GUITitle : GUICustomFullScreen
         OpenModal(GUIPartsPopUp.Modal.Shop);
     }
 
+    public override void OpenWindow(string key)
+    {
+        if (key == "FullScreen_ScoringPlay")
+        {
+            if (_nowPopUp != null) return;
+            GUIScoringPlay.ConfirmLoadout(() => base.OpenWindow(key));
+            return;
+        }
+
+        base.OpenWindow(key);
+    }
+
     private static void OpenModal(GUIPartsPopUp.Modal type)
     {
         GUIPartsPopUp modal = GUIPartsPopUp.Create(type);

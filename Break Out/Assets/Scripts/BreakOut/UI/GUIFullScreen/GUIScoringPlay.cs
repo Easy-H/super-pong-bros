@@ -1,5 +1,6 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
+using EasyH.Unity.UI;
 
 public class GUIScoringPlay : GUIPlay {
     [SerializeField] private PartShot _turretShot;
@@ -32,6 +33,19 @@ public class GUIScoringPlay : GUIPlay {
     {
         Part[] parts = PartInventory.ConsumeEquipped();
         if (parts.Length > 0) _player.ApplyParts(parts);
+    }
+
+    internal static void ConfirmLoadout(System.Action start)
+    {
+        string warning = PartInventory.GetLoadoutWarning();
+        if (warning == null)
+        {
+            start();
+            return;
+        }
+
+        var message = UIManager.Instance.OpenGUI<GUIDefaultMessageBox>("PopUp_Message");
+        message.Confirm(warning + "\n\nPlay anyway?", start);
     }
 
     public void FireTurret(Vector3 position)
@@ -87,7 +101,12 @@ public class GUIScoringPlay : GUIPlay {
 
     public override void Retry()
     {
-        if (!_recorded || _retrying || (_management && _management.gameObject.activeSelf)) return;
+        if (!_recorded || _retrying || _nowPopUp != null) return;
+        ConfirmLoadout(StartRetry);
+    }
+
+    private void StartRetry()
+    {
         _retrying = true;
         OpenWindow("FullScreen_ScoringPlay");
         Close();
