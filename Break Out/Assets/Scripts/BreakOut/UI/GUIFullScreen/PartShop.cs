@@ -10,6 +10,7 @@ public class PartShop : MonoBehaviour
     [SerializeField] private Screen _screen;
     [SerializeField] private PartShopShelf _shopShelf;
     [SerializeField] private Button _drawButton;
+    [SerializeField] private TextMeshProUGUI _drawPriceLabel;
     [SerializeField] private PartEquipmentSlot[] _slots;
     [SerializeField] private PartShopCard _card;
     [SerializeField] private Button _previous;
@@ -47,6 +48,7 @@ public class PartShop : MonoBehaviour
         if (_screen == Screen.Shop)
         {
             _shopShelf.Initialize(ShowPart);
+            _drawPriceLabel.text = $"DRAW {PartInventory.DrawPrice}";
             _drawButton.onClick.AddListener(OpenDraw);
             return;
         }

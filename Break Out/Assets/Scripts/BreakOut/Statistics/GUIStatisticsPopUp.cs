@@ -39,7 +39,7 @@ public class GUIStatisticsPopUp : GUICustomPopUp
             var profile = await database.Profile();
             if (!this) return;
             _seasonCredits.text = profile.current < 0 ? "First season upcoming" :
-                $"Season {profile.current + 2} · {profile.credits} play credits";
+                $"Season {profile.current + 2} · {(long)profile.credits * PartInventory.CreditsPerUnit} play credits";
             _awards = profile.awards;
             ShowAward(0);
         }

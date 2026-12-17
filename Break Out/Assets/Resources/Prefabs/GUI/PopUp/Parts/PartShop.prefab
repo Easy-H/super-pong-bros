@@ -47,6 +47,7 @@ MonoBehaviour:
   _screen: 1
   _shopShelf: {fileID: 10025}
   _drawButton: {fileID: 10004}
+  _drawPriceLabel: {fileID: 10013}
   _card: {fileID: 202}
   _empty: {fileID: 543}
 --- !u!224 &501
@@ -442,7 +443,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "DRAW 4"
+  m_text: "DRAW 400"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 1bcfa79b9f4000248bc6460287f6cac8, type: 2}
   m_sharedMaterial: {fileID: 4205060654977396661, guid: 1bcfa79b9f4000248bc6460287f6cac8,

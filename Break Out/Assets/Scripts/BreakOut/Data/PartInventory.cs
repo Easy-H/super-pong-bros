@@ -25,14 +25,16 @@ public readonly struct DailyMission
 {
     public readonly MissionMetric Metric;
     public readonly string Name;
-    public readonly int Goal, Reward;
+    public readonly int Goal;
+    internal readonly int RewardUnits;
+    public int Reward => RewardUnits * PartInventory.CreditsPerUnit;
 
     public DailyMission(MissionMetric metric, string name, int goal, int reward)
     {
         Metric = metric;
         Name = name;
         Goal = goal;
-        Reward = reward;
+        RewardUnits = reward;
     }
 }
 
@@ -84,8 +86,12 @@ public static class PartInventory
     private const int HighScoreGoal = 1500;
     private const string SaveKey = "parts.progress.v1";
     public const int UsesPerPart = 3;
-    public const int DrawPrice = 4;
-    public const int DirectPrice = 11;
+    // Keep persisted balances in the original unit so existing saves keep their purchasing power.
+    internal const int CreditsPerUnit = 100;
+    private const int DrawPriceUnits = 4;
+    private const int DirectPriceUnits = 11;
+    public const int DrawPrice = DrawPriceUnits * CreditsPerUnit;
+    public const int DirectPrice = DirectPriceUnits * CreditsPerUnit;
     public const int SlotCount = 2;
     private const int EmptySlot = -1;
     public const int DailyCount = 3;
@@ -94,7 +100,7 @@ public static class PartInventory
 
     public static event Action CreditsChanged;
 
-    public static int Credits => Data.credits;
+    public static long Credits => (long)Data.credits * CreditsPerUnit;
     public static int PartCount => Catalog.Length;
 
     public static string MissionDate
@@ -118,12 +124,12 @@ public static class PartInventory
 
     public static bool Buy(Part part, bool draw, int offerVersion)
     {
-        int price = draw ? DrawPrice : DirectPrice;
-        if (Data.credits < price || offerVersion != Data.offerVersion ||
+        int priceUnits = draw ? DrawPriceUnits : DirectPriceUnits;
+        if (Data.credits < priceUnits || offerVersion != Data.offerVersion ||
             (draw && !IsOffered(part))) return false;
 
         Data.remaining[(int)part] += UsesPerPart;
-        Data.credits -= price;
+        Data.credits -= priceUnits;
         Data.offer = 0;
         FillOffer(Data);
         Data.offerVersion++;
@@ -246,7 +252,7 @@ public static class PartInventory
         Data.credits += credits;
         Save();
         if (credits > 0) CreditsChanged?.Invoke();
-        return credits;
+        return credits * CreditsPerUnit;
     }
 
     public static bool ClaimDaily(int slot)
@@ -254,7 +260,7 @@ public static class PartInventory
         DailyMission mission = MissionAt(slot);
         if (DailyClaimed(slot) || MissionProgress(slot) < mission.Goal) return false;
         Data.claimedMissions |= 1 << slot;
-        Data.credits += mission.Reward;
+        Data.credits += mission.RewardUnits;
         Save();
         CreditsChanged?.Invoke();
         return true;
