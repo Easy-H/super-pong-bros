@@ -3,6 +3,8 @@ using UnityEngine.UI;
 using EasyH.Unity.UI;
 
 public class GUIScoringPlay : GUIPlay {
+    private const int EnemiesPerPickup = 3;
+
     [SerializeField] private PartShot _turretShot;
     [SerializeField] private RunPickup _healPickup;
     [SerializeField] private RunPickup _doubleBallPickup;
@@ -64,9 +66,9 @@ public class GUIScoringPlay : GUIPlay {
         }
 
         _defeatedEnemies++;
-        if (_defeatedEnemies % 6 != 0) return;
+        if (_defeatedEnemies % EnemiesPerPickup != 0) return;
 
-        var prefab = _defeatedEnemies % 12 == 0 ? _healPickup : _doubleBallPickup;
+        var prefab = _defeatedEnemies / EnemiesPerPickup % 2 == 0 ? _healPickup : _doubleBallPickup;
         var item = Instantiate(prefab, position, transform.rotation, _playing);
         item.Initialize(this, _player);
     }

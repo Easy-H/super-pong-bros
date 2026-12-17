@@ -41,7 +41,7 @@ public static class PartInventory
     private static readonly PartDefinition[] Catalog =
     {
         new("Extra Ball", "+1 starting ball", "ball", 1),
-        new("Heart", "+1 max HP", "health", 1),
+        new("Heart", "+2 max HP", "health", 2),
         new("Auto Turret", "1 damage every 5s", "turret", 5),
         new("Safety Net", "Saves the last ball; recharges on HP loss", "safety_net", 1),
         new("Bankshot Coil", "Side wall charges next enemy hit (+1 damage)", "bankshot_coil", 1),
