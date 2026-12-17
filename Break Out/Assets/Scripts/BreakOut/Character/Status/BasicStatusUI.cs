@@ -1,59 +1,37 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class BasicStatusUI : StatusUIBase {
-
+public class BasicStatusUI : StatusUIBase
+{
     [SerializeField] private Color GuageColor;
     [SerializeField] private Image _gauge;
-
     [SerializeField] private Image _frame;
-    [SerializeField] private Image _slice;
-
+    [SerializeField] private Image[] _slices;
     [SerializeField] private float _frameSize;
 
-    private readonly List<Image> _extraSlices = new List<Image>();
-
-    protected override void InstantiateSet(int max) {
-
+    protected override void InstantiateSet(int max)
+    {
         _frame.color = GuageColor;
-        _slice.color = GuageColor;
 
-        foreach (Image slice in _extraSlices)
+        for (int i = 0; i < _slices.Length; i++)
         {
-            slice.gameObject.SetActive(false);
-            Destroy(slice.gameObject);
+            Image slice = _slices[i];
+            bool visible = i + 1 < max;
+            slice.gameObject.SetActive(visible);
+            if (!visible) continue;
+
+            float x = (i + 1) / (float)max;
+            RectTransform rect = slice.rectTransform;
+            rect.anchorMin = new Vector2(x, 0f);
+            rect.anchorMax = new Vector2(x, 1f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(_frameSize, 0f);
+            slice.color = GuageColor;
         }
-        _extraSlices.Clear();
-        _slice.gameObject.SetActive(max > 1);
-
-        if (max <= 1) return;
-
-        RectTransform[] slices = new RectTransform[max - 1];
-        slices[0] = _slice.GetComponent<RectTransform>();
-
-        for (int i = 1; i < slices.Length; i++)
-        {
-            Image slice = Instantiate(_slice, _slice.transform.parent, false);
-            _extraSlices.Add(slice);
-            slices[i] = slice.rectTransform;
-        }
-
-        for (int i = 0; i < slices.Length; i++)
-        {
-            slices[i].anchorMin = new Vector2((1f / max) * (i + 1), 0);
-            slices[i].anchorMax = new Vector2((1f / max) * (i + 1), 1);
-            slices[i].anchoredPosition = Vector2.zero;
-            slices[i].sizeDelta = new Vector2(_frameSize, 0);
-            slices[i].gameObject.SetActive(true);
-        }
-
     }
 
-    protected override void SetGauge(float amount) {
+    protected override void SetGauge(float amount)
+    {
         _gauge.fillAmount = amount;
-
     }
-
 }

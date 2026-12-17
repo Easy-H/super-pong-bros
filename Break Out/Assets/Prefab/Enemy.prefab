@@ -828,7 +828,8 @@ MonoBehaviour:
   GuageColor: {r: 0, g: 0, b: 0, a: 1}
   _gauge: {fileID: 3309849787708422431}
   _frame: {fileID: 6732328556336943770}
-  _slice: {fileID: 7782711875392234820}
+  _slices:
+  - {fileID: 7782711875392234820}
   _frameSize: 0.1
 --- !u!1 &8780901834370403265
 GameObject:
