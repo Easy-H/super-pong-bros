@@ -8,8 +8,8 @@ public class GUILeaderBoard : GUICustomPopUp
     [SerializeField] private ScoreUnit[] _infors;
     [SerializeField] private Image _loading;
 
-    private Text _heading, _status, _retryLabel;
-    private Button _retry;
+    [SerializeField] private Text _heading, _status, _retryLabel;
+    [SerializeField] private Button _previousSeason, _currentSeason, _allTime, _nextSeason, _retry;
     private DatabaseManager.Reply _board;
     private string _selection = "current";
     private int _current = -1;
@@ -20,21 +20,11 @@ public class GUILeaderBoard : GUICustomPopUp
     public override void Open()
     {
         base.Open();
-        var parent = _infors[0].transform.parent;
-        for (int i = 0; i < _infors.Length; i++)
-        {
-            var row = (RectTransform)_infors[i].transform;
-            row.anchoredPosition = new Vector2(row.anchoredPosition.x, -85 - 22 * i);
-        }
-
-        _heading = AddLabel(parent, "Season status", new Vector2(120, -26), 260);
-        _status = AddLabel(parent, "Ranking status", new Vector2(120, -59), 260);
-        AddButton(parent, "<", 24, () => Browse(-1));
-        AddButton(parent, "Current", 88, () => Load("current"));
-        AddButton(parent, "All time", 152, () => Load("all"));
-        AddButton(parent, ">", 216, () => Browse(1));
-        _retry = AddButton(parent, "Retry", 120, Retry, -310, 260);
-        _retryLabel = _retry.GetComponent<Text>();
+        _previousSeason.onClick.AddListener(() => Browse(-1));
+        _currentSeason.onClick.AddListener(() => Load("current"));
+        _allTime.onClick.AddListener(() => Load("all"));
+        _nextSeason.onClick.AddListener(() => Browse(1));
+        _retry.onClick.AddListener(Retry);
         Load("current");
     }
 
@@ -128,33 +118,5 @@ public class GUILeaderBoard : GUICustomPopUp
             return;
         }
         _status.text = _board.scores.Length == 0 ? (state + " · No scores").TrimStart(' ', '·') : state;
-    }
-
-    internal static Text AddLabel(Transform parent, string title, Vector2 position, float width)
-    {
-        var item = new GameObject(title, typeof(RectTransform), typeof(Text));
-        item.layer = parent.gameObject.layer;
-        var rect = (RectTransform)item.transform;
-        rect.SetParent(parent, false);
-        rect.anchorMin = rect.anchorMax = new Vector2(0, 1);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = new Vector2(width, 18);
-        var text = item.GetComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        text.fontSize = 13;
-        text.alignment = TextAnchor.MiddleCenter;
-        text.color = Color.white;
-        text.raycastTarget = false;
-        return text;
-    }
-
-    internal static Button AddButton(Transform parent, string title, float x, Action click, float y = -42, float width = 60)
-    {
-        var label = AddLabel(parent, title, new Vector2(x, y), width);
-        label.raycastTarget = true;
-        var button = label.gameObject.AddComponent<Button>();
-        button.targetGraphic = label;
-        button.onClick.AddListener(() => click());
-        return button;
     }
 }

@@ -717,5 +717,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   priority: 0
+  _modalFrame: {fileID: 4030026772843461160}
+  _bodyElements:
+  - {fileID: 4040026772843461160}
   _audioMixer: {fileID: 24100000, guid: 6eaaf3eeccac6434ba8bad0849b9921f, type: 2}
   _musicMasterSlider: {fileID: 4795265803362326528}
+--- !u!224 &4030026772843461160 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 2656160035568758039, guid: 88362b9c245df6a4d91c8bdeb960a054, type: 3}
+  m_PrefabInstance: {fileID: 6016798809623717098}
+  m_PrefabAsset: {fileID: 0}

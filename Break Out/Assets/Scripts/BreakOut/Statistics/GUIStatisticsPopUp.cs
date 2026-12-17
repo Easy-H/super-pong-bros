@@ -8,8 +8,8 @@ public class GUIStatisticsPopUp : GUICustomPopUp
     [SerializeField] Text _enemyKillCount;
     [SerializeField] Text _bestScore;
 
-    private Text _seasonCredits, _award;
-    private Button _older, _newer, _refresh;
+    [SerializeField] private Text _seasonCredits, _award;
+    [SerializeField] private Button _older, _newer, _refresh;
     private DatabaseManager.Award[] _awards;
     private int _awardIndex;
 
@@ -20,15 +20,9 @@ public class GUIStatisticsPopUp : GUICustomPopUp
         _enemyKillCount.text = StatisticsManager.Instance.GetKillCount().ToString();
         _bestScore.text = StatisticsManager.Instance.GetBestScore().ToString();
 
-        var parent = _bestScore.transform.parent.parent.parent;
-        var statistics = (RectTransform)_bestScore.transform.parent.parent;
-        statistics.anchoredPosition += new Vector2(0, 25);
-        statistics.sizeDelta = new Vector2(statistics.sizeDelta.x, 220);
-        _seasonCredits = GUILeaderBoard.AddLabel(parent, "Season credits", new Vector2(140, -305), 270);
-        _award = GUILeaderBoard.AddLabel(parent, "Season awards", new Vector2(140, -326), 210);
-        _older = GUILeaderBoard.AddButton(parent, "<", 22, () => ShowAward(_awardIndex + 1), -326, 32);
-        _newer = GUILeaderBoard.AddButton(parent, ">", 258, () => ShowAward(_awardIndex - 1), -326, 32);
-        _refresh = GUILeaderBoard.AddButton(parent, "Refresh", 140, LoadProfile, -346);
+        _older.onClick.AddListener(() => ShowAward(_awardIndex + 1));
+        _newer.onClick.AddListener(() => ShowAward(_awardIndex - 1));
+        _refresh.onClick.AddListener(LoadProfile);
         LoadProfile();
     }
 
