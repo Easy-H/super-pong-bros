@@ -3,7 +3,7 @@ using UnityEngine.UI;
 using EasyH.Unity.UI;
 
 public class GUIScoringPlay : GUIPlay {
-    private const int EnemiesPerPickup = 3;
+    private const int EnemiesPerPickup = 4;
 
     [SerializeField] private PartShot _turretShot;
     [SerializeField] private RunPickup _healPickup;
