@@ -5,7 +5,7 @@ public class Player : Character, IBallTarget
 {
     [SerializeField] private UnityEvent _gameStartEvent;
 
-    private int _extraStartingBalls;
+    private bool _started;
     private float _shotInterval;
     private float _shotCooldown;
     private float _ballLaunchInterval;
@@ -15,6 +15,13 @@ public class Player : Character, IBallTarget
 
     public int BankshotBonus { get; private set; }
     public float BallSizeMultiplier { get; private set; } = 1f;
+    public float BallSpeedMultiplier { get; private set; } = 1f;
+    public int ExtraBallCount { get; private set; }
+
+    internal void SetBallSizeBonus(int percent)
+    {
+        BallSizeMultiplier = 1f + percent / 100f;
+    }
 
     public void ApplyParts(Part[] parts)
     {
@@ -24,7 +31,7 @@ public class Player : Character, IBallTarget
             switch (part)
             {
                 case Part.ExtraBall:
-                    _extraStartingBalls = power;
+                    ExtraBallCount = power;
                     break;
                 case Part.Health:
                     _status.IncreaseMaxHP(power);
@@ -41,7 +48,8 @@ public class Player : Character, IBallTarget
                     BankshotBonus = power;
                     break;
                 case Part.HeavyBall:
-                    BallSizeMultiplier = 1f + power / 100f;
+                    SetBallSizeBonus(power);
+                    BallSpeedMultiplier = 0.8f;
                     break;
                 case Part.BallLauncher:
                     _ballLaunchInterval = power;
@@ -96,8 +104,11 @@ public class Player : Character, IBallTarget
 
     public void GameStart()
     {
+        if (_started) return;
+
+        _started = true;
         _gameStartEvent.Invoke();
-        if (_extraStartingBalls > 0) GetComponent<BallOwner>().QueueBalls(_extraStartingBalls);
+        if (ExtraBallCount > 0) GetComponent<BallOwner>().QueueBalls(ExtraBallCount);
     }
 
     protected override void DamageAct()

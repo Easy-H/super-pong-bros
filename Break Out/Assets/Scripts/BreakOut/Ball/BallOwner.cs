@@ -14,6 +14,8 @@ public class BallOwner : MonoBehaviour
 
     private readonly List<Ball> _activeBalls = new List<Ball>();
     private int _ballQueueCount;
+    private bool _started;
+    private Transform _ballParent;
 
     private Coroutine _creation;
     private float _nextCreationTime;
@@ -36,7 +38,19 @@ public class BallOwner : MonoBehaviour
 
     public void CreateStartingBalls()
     {
+        if (_started) return;
+
+        var screen = GetComponentInParent<GUICustomFullScreen>();
+        _ballParent = screen ? screen.PoolBudget : null;
+        _started = true;
         QueueBalls(_startingBallCount);
+    }
+
+    public void CreateBallsAfterDamage()
+    {
+        int bonus = GetComponent<Player>().ExtraBallCount;
+        if (bonus > 0 || (_activeBalls.Count == 0 && _ballQueueCount == 0))
+            QueueBalls(1 + bonus);
     }
 
     public void CreateBall()
@@ -46,6 +60,8 @@ public class BallOwner : MonoBehaviour
 
     public void QueueBalls(int count)
     {
+        if (!_started) return;
+
         int available = _maxBallCount - _activeBalls.Count - _ballQueueCount;
         _ballQueueCount += Mathf.Clamp(count, 0, available);
         if (_ballQueueCount > 0 && _creation == null)
@@ -76,11 +92,17 @@ public class BallOwner : MonoBehaviour
 
     private void SpawnBall(Vector3 position, Vector2? direction)
     {
-        float sizeMultiplier = TryGetComponent(out Player player) ? player.BallSizeMultiplier : 1f;
-        Ball ball = ObjectPoolManager.Instance.GetGameObject("Ball").GetComponent<Ball>();
+        TryGetComponent(out Player player);
+        float sizeMultiplier = player ? player.BallSizeMultiplier : 1f;
+        float speedMultiplier = player ? player.BallSpeedMultiplier : 1f;
+        var pool = ObjectPoolManager.Instance;
+        GameObject instance = _ballParent ? pool.GetGameObject(_ballParent, "Ball") : pool.GetGameObject("Ball");
+        Ball ball = instance.GetComponent<Ball>();
         ball.transform.position = position;
+        if (ball.TryGetComponent(out TrailRenderer trail))
+            trail.Clear();
         ball.SetBallOwner(this, sizeMultiplier);
-        ball.GetComponent<Bounceable>().Launch(1f / sizeMultiplier, direction);
+        ball.GetComponent<Bounceable>().Launch(speedMultiplier, direction);
         _activeBalls.Add(ball);
         StatisticsManager.Instance.BallCreate();
     }

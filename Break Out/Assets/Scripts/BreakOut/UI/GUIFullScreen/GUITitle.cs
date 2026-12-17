@@ -14,6 +14,7 @@ public class GUITitle : GUICustomFullScreen
 
     private void Awake()
     {
+        _player.SetBallSizeBonus(PartInventory.Definition(Part.HeavyBall).Power);
         var icon = new GameObject("Credits Icon", typeof(RectTransform), typeof(Image));
         icon.layer = _creditsView.gameObject.layer;
         _creditsIcon = (RectTransform)icon.transform;

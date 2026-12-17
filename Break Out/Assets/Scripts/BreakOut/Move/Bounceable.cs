@@ -7,7 +7,7 @@ public class Bounceable : Move
     static readonly float valueMax = Mathf.PI - valueMin;
 
     private Rigidbody2D _rb;
-    private Vector2? _suspendedVelocity;
+    private Vector2 _lastMovingVelocity;
     private float _speedMultiplier = 1f;
 
     public void Launch(float speedMultiplier, Vector2? direction = null)
@@ -21,7 +21,11 @@ public class Bounceable : Move
         if (!_rb)
             _rb = GetComponent<Rigidbody2D>();
 
-        _rb.linearVelocity = dir.normalized * (_power * _speedMultiplier);
+        Vector2 velocity = dir.normalized * (_power * _speedMultiplier);
+        if (velocity.sqrMagnitude == 0f) return;
+
+        _lastMovingVelocity = velocity;
+        _rb.linearVelocity = velocity;
     }
 
     public void EnsureVerticalBounce(float incomingY, float heightFromSurface)
@@ -37,35 +41,46 @@ public class Bounceable : Move
     }
 
     private void OnCollisionExit2D()
-    { 
-        if (Mathf.Abs(Mathf.Atan2(_rb.linearVelocity.y, _rb.linearVelocity.x)) > valueMin
-            && Mathf.Abs(Mathf.Atan2(_rb.linearVelocity.y, _rb.linearVelocity.x)) < valueMax)
+    {
+        if (!isActiveAndEnabled) return;
+
+        Vector2 velocity = _rb.linearVelocity;
+        if (velocity.sqrMagnitude == 0f) return;
+
+        float angle = Mathf.Abs(Mathf.Atan2(velocity.y, velocity.x));
+        if (angle > valueMin && angle < valueMax)
         {
-            SetDir(_rb.linearVelocity);
+            SetDir(velocity);
             return;
         }
 
-        SetDir(new Vector2(Mathf.Cos(0.5f) * Mathf.Sign(_rb.linearVelocity.x), Mathf.Sin(0.5f) * Mathf.Sign(_rb.linearVelocity.y)));
-
+        SetDir(new Vector2(Mathf.Cos(valueMin) * Mathf.Sign(velocity.x), Mathf.Sin(valueMin) * Mathf.Sign(velocity.y)));
     }
 
     private void OnEnable()
     {
-        if (_suspendedVelocity is Vector2 velocity)
-        {
-            _rb.linearVelocity = velocity;
-            _suspendedVelocity = null;
-        }
+        if (_lastMovingVelocity.sqrMagnitude > 0f)
+            _rb.linearVelocity = _lastMovingVelocity;
         else
-        {
             Launch(1f);
-        }
     }
 
     private void OnDisable()
     {
-        // A modal disables the parent. Returning to the pool disables this object directly.
-        _suspendedVelocity = gameObject.activeSelf && _rb ? _rb.linearVelocity : (Vector2?)null;
+        // Returning to the pool disables the ball itself. Screen transitions disable its parent.
+        if (!gameObject.activeSelf)
+            _lastMovingVelocity = Vector2.zero;
+        else if (_rb.linearVelocity.sqrMagnitude > 0f)
+            _lastMovingVelocity = _rb.linearVelocity;
+    }
+
+    private void FixedUpdate()
+    {
+        Vector2 velocity = _rb.linearVelocity;
+        if (velocity.sqrMagnitude > 0f)
+            _lastMovingVelocity = velocity;
+        else
+            _rb.linearVelocity = _lastMovingVelocity;
     }
 
     protected override void DoMove() { }

@@ -92,7 +92,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 1078997504465050589}
         m_TargetAssemblyTypeName: BallOwner, Assembly-CSharp
-        m_MethodName: CreateBall
+        m_MethodName: CreateBallsAfterDamage
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}

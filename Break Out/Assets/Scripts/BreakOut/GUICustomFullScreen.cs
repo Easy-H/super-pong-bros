@@ -12,6 +12,8 @@ public class GUICustomFullScreen : GUIWindow, IGUIFullScreen {
     [SerializeField] private Transform _inforLine;
     [SerializeField] private Transform _poolBudget;
 
+    internal Transform PoolBudget => _poolBudget;
+
     private IList<IGUIPopUp> _popupUI;
     protected IGUIPopUp _nowPopUp;
     protected IGUIPanel _nowPanel;
