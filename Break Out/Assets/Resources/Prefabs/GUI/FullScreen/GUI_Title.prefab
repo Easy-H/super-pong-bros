@@ -1718,7 +1718,6 @@ RectTransform:
   - {fileID: 1184790753026628604}
   - {fileID: 6126521209328974585}
   - {fileID: 141}
-  - {fileID: 201}
   m_Father: {fileID: 2063735731216231326}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -2194,6 +2193,26 @@ PrefabInstance:
       propertyPath: 'm_ActiveFontFeatures.Array.data[0]'
       value: 1801810542
       objectReference: {fileID: 0}
+    - target: {fileID: 371619783544214436, guid: ae8e1366c9f49e44cb13dbb596770631,
+        type: 3}
+      propertyPath: m_text
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 371619783544214436, guid: ae8e1366c9f49e44cb13dbb596770631,
+        type: 3}
+      propertyPath: m_enableAutoSizing
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 371619783544214436, guid: ae8e1366c9f49e44cb13dbb596770631,
+        type: 3}
+      propertyPath: m_fontSizeMin
+      value: 0.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 371619783544214436, guid: ae8e1366c9f49e44cb13dbb596770631,
+        type: 3}
+      propertyPath: m_fontSizeMax
+      value: 0.7
+      objectReference: {fileID: 0}
     - target: {fileID: 646847544678917838, guid: ae8e1366c9f49e44cb13dbb596770631,
         type: 3}
       propertyPath: m_RootOrder
@@ -2301,11 +2320,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   priority: 0
   _player: {fileID: 44523029236739224}
+  _playing: {fileID: 924500553}
   _inforLine: {fileID: 7226262670726788204}
   _poolBudget: {fileID: 5151485100134198616}
-  _scoreView: {fileID: 5381680835708966962}
+  _creditsView: {fileID: 5381680835708966962}
+  _creditsSprite: {fileID: 21300000, guid: 890ec43080d446d29a02399f790651b1, type: 3}
   _defaultView: {fileID: 8064879747870694648}
-  _shop: {fileID: 202}
 --- !u!4 &2063735731216231326 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5990927402382942216, guid: ae8e1366c9f49e44cb13dbb596770631,
@@ -3041,36 +3061,3 @@ MonoBehaviour:
           m_StringArgument:
           m_BoolArgument: 0
         m_CallState: 2
---- !u!1001 &200
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 7418113088822703277}
-    m_Modifications:
-    - target: {fileID: 100000, guid: 132914bf6465455c9d5f99f7d2a2e098, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 132914bf6465455c9d5f99f7d2a2e098, type: 3}
---- !u!224 &201 stripped
-RectTransform:
-  m_CorrespondingSourceObject: {fileID: 224000, guid: 132914bf6465455c9d5f99f7d2a2e098, type: 3}
-  m_PrefabInstance: {fileID: 200}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &202 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 114000, guid: 132914bf6465455c9d5f99f7d2a2e098, type: 3}
-  m_PrefabInstance: {fileID: 200}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d71a84935f8b4f26ae8413e78c2d2902, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:

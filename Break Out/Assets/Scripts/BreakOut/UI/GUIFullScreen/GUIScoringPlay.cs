@@ -6,20 +6,15 @@ public class GUIScoringPlay : GUIPlay {
     [SerializeField] private RunPickup _healPickup;
     [SerializeField] private RunPickup _doubleBallPickup;
 
-    [SerializeField] private PartShop _managementPrefab;
     [SerializeField] private GameObject _resultContent;
-    [SerializeField] private Text _resultLabel;
-    [SerializeField] private Text _retryLabel;
+    [SerializeField] private Text _earnedCreditsLabel;
 
-    private PartShop _management;
-    private Part[] _usedParts;
+    private GUIPartsPopUp _management;
     private bool _retrying;
     private int _defeatedEnemies;
     private int _defeatedBosses;
     private bool _recorded;
     private string _runId;
-    private string _resultSummary;
-    private string _lastSubmissionStatus;
 
     protected override async System.Threading.Tasks.Task PrepareRun()
     {
@@ -35,13 +30,13 @@ public class GUIScoringPlay : GUIPlay {
 
     protected override void ConfigurePlayer()
     {
-        _usedParts = PartInventory.ConsumeEquipped();
-        _player.ApplyParts(_usedParts);
+        Part[] parts = PartInventory.ConsumeEquipped();
+        if (parts.Length > 0) _player.ApplyParts(parts);
     }
 
     public void FireTurret(Vector3 position)
     {
-        var shot = Instantiate(_turretShot, position + Vector3.up * 0.5f, transform.rotation, transform);
+        var shot = Instantiate(_turretShot, position + Vector3.up * 0.5f, transform.rotation, _playing);
         shot.Initialize(this);
     }
 
@@ -58,7 +53,7 @@ public class GUIScoringPlay : GUIPlay {
         if (_defeatedEnemies % 6 != 0) return;
 
         var prefab = _defeatedEnemies % 12 == 0 ? _healPickup : _doubleBallPickup;
-        var item = Instantiate(prefab, position, transform.rotation, transform);
+        var item = Instantiate(prefab, position, transform.rotation, _playing);
         item.Initialize(this, _player);
     }
 
@@ -73,52 +68,21 @@ public class GUIScoringPlay : GUIPlay {
         StatisticsManager.Instance.NewScore(Score);
         if (!string.IsNullOrEmpty(_runId)) DatabaseManager.Instance.Submit(_runId, Score);
 
-        string used = "No parts";
-        if (_usedParts.Length > 0)
-        {
-            var names = System.Array.ConvertAll(_usedParts, part =>
-            {
-                string name = PartInventory.Definition(part).Name;
-                return PartInventory.IsOwned(part) ? name : name + " (expired)";
-            });
-            used = string.Join(" / ", names);
-        }
-        _resultSummary = $"GAME OVER\n+{credits} CREDITS\nUSED  {used}";
-        if (string.IsNullOrEmpty(_runId)) _resultSummary += "\nRanking unavailable for this run";
-        _resultLabel.text = _resultSummary;
-        RefreshRetryLabel();
-    }
-
-    private void Update()
-    {
-        if (!_recorded || string.IsNullOrEmpty(_runId)) return;
-        string status = DatabaseManager.Instance.SubmissionStatus;
-        if (_lastSubmissionStatus == status) return;
-        _lastSubmissionStatus = status;
-        _resultLabel.text = _resultSummary + "\n" + status;
+        _earnedCreditsLabel.text = $"+{credits} CREDITS";
     }
 
     public void OpenManagement()
     {
-        if (!_recorded || _retrying) return;
-        if (!_management)
+        if (!_recorded || _retrying || _management) return;
+        _management = GUIPartsPopUp.Create(GUIPartsPopUp.Modal.Manage);
+        if (!_management) return;
+        _management.Closed += () =>
         {
-            _management = Instantiate(_managementPrefab, ResultPanel.transform);
-            _management.transform.localScale = _resultContent.transform.localScale;
-            _management.Closed += () =>
-            {
-                _resultContent.SetActive(true);
-                RefreshRetryLabel();
-            };
-        }
+            _management = null;
+            _resultContent.SetActive(true);
+        };
         _resultContent.SetActive(false);
-        _management.Open(PartShop.Screen.Management, showPilotName: false);
-    }
-
-    private void RefreshRetryLabel()
-    {
-        bool hasParts = PartInventory.EquippedAt(0).HasValue || PartInventory.EquippedAt(1).HasValue;
-        _retryLabel.text = hasParts ? "PLAY AGAIN" : "PLAY AGAIN (NO PARTS)";
+        _management.Open();
     }
 
     public override void Retry()

@@ -90,6 +90,8 @@ public static class PartInventory
     private static Progress _progress;
     private static Progress Data => _progress ??= Load();
 
+    public static event Action CreditsChanged;
+
     public static int Credits => Data.credits;
     public static int PartCount => Catalog.Length;
 
@@ -100,8 +102,7 @@ public static class PartInventory
     public static PartDefinition Definition(Part part) => Catalog[(int)part];
     public static int Remaining(Part part) => Data.remaining[(int)part];
     public static bool IsOwned(Part part) => Remaining(part) > 0;
-    public static bool IsEquipped(Part part) => Array.IndexOf(Data.slots, (int)part) >= 0;
-    public static bool HasEmptySlot => Array.IndexOf(Data.slots, EmptySlot) >= 0;
+    public static int EquippedSlot(Part part) => Array.IndexOf(Data.slots, (int)part);
     public static Part? EquippedAt(int slot) => Data.slots[slot] == EmptySlot ? (Part?)null : (Part)Data.slots[slot];
 
     public static int OfferVersion => Data.offerVersion;
@@ -119,21 +120,26 @@ public static class PartInventory
         FillOffer(Data);
         Data.offerVersion++;
         Save();
+        CreditsChanged?.Invoke();
         return true;
     }
 
-    public static bool ToggleEquip(Part part)
+    public static bool EquipInSlot(int slot, Part part)
     {
-        if (!IsOwned(part)) return false;
-        int slot = Array.IndexOf(Data.slots, (int)part);
-        if (slot >= 0)
+        if (slot < 0 || slot >= SlotCount || !IsOwned(part)) return false;
+
+        int previousSlot = EquippedSlot(part);
+        if (previousSlot == slot)
+        {
             Data.slots[slot] = EmptySlot;
+        }
         else
         {
-            slot = Array.IndexOf(Data.slots, EmptySlot);
-            if (slot < 0) return false;
+            if (previousSlot >= 0)
+                Data.slots[previousSlot] = Data.slots[slot];
             Data.slots[slot] = (int)part;
         }
+
         Save();
         return true;
     }
@@ -215,6 +221,7 @@ public static class PartInventory
         int credits = Mathf.Clamp(score / 500, 0, 10);
         Data.credits += credits;
         Save();
+        if (credits > 0) CreditsChanged?.Invoke();
         return credits;
     }
 
@@ -225,6 +232,7 @@ public static class PartInventory
         Data.claimedMissions |= 1 << slot;
         Data.credits += mission.Reward;
         Save();
+        CreditsChanged?.Invoke();
         return true;
     }
 

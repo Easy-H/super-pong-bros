@@ -25,7 +25,6 @@ public class GUIPlay : GUICustomFullScreen, IPlayground {
     private Coroutine _countdown;
 
     public bool IsPlaying => _isPlaying && !_paused && isActiveAndEnabled;
-    protected GameObject ResultPanel => _gameOver;
 
     protected virtual string ScoreDisplay => Score.ToString("000000");
 

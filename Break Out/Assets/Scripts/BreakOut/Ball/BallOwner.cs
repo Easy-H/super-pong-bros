@@ -67,12 +67,16 @@ public class BallOwner : MonoBehaviour
         _creation = null;
     }
 
+    private void OnEnable()
+    {
+        if (_ballQueueCount > 0)
+            _creation = StartCoroutine(CreateQueuedBalls());
+    }
+
     private void OnDisable()
     {
         if (_creation != null) StopCoroutine(_creation);
         _creation = null;
-        _ballQueueCount = 0;
-        _nextCreationTime = 0f;
     }
 
     public void BallOut()

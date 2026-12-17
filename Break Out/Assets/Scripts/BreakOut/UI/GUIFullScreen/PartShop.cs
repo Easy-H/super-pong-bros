@@ -7,107 +7,133 @@ public class PartShop : MonoBehaviour
 {
     public enum Screen { Management, Shop, Missions }
 
-    [SerializeField] private TextMeshProUGUI _title;
-    [SerializeField] private GameObject _catalog;
-    [SerializeField] private GameObject _missions;
-    [SerializeField] private PartShopCard[] _cards;
-    [SerializeField] private Button _catalogButton;
-    [SerializeField] private TextMeshProUGUI _catalogPage;
-    [SerializeField] private TextMeshProUGUI _credits;
-    [SerializeField] private TextMeshProUGUI _slots;
-    [SerializeField] private GameObject _pilotName;
+    [SerializeField] private Screen _screen;
+    [SerializeField] private PartShopShelf _shopShelf;
+    [SerializeField] private Button _drawButton;
+    [SerializeField] private PartEquipmentSlot[] _slots;
+    [SerializeField] private PartShopCard _card;
+    [SerializeField] private Button _previous;
+    [SerializeField] private Button _next;
+    [SerializeField] private TextMeshProUGUI _purchaseModeLabel;
     [SerializeField] private TextMeshProUGUI _empty;
     [SerializeField] private TextMeshProUGUI[] _missionLabels;
     [SerializeField] private Button[] _claimButtons;
     [SerializeField] private TextMeshProUGUI[] _claimLabels;
 
     private readonly List<Part> _parts = new List<Part>();
-    private Screen _screen;
-    private int _page;
+    private int _partIndex;
+    private int _selectedSlot;
     private bool _draw;
     private int _offerVersion;
     private float _nextPurchaseTime;
-    public event System.Action Closed;
     private string _missionDate;
     private float _nextDateCheck;
-    private int PageCount => Mathf.Max(1, (_parts.Count + _cards.Length - 1) / _cards.Length);
 
     private void Awake()
     {
-        for (int slot = 0; slot < _claimButtons.Length; slot++)
+        if (_screen == Screen.Missions)
         {
-            int index = slot;
-            _claimButtons[slot].onClick.AddListener(() =>
+            for (int slot = 0; slot < _claimButtons.Length; slot++)
             {
-                if (_missionDate == PartInventory.MissionDate) PartInventory.ClaimDaily(index);
-                RefreshMissions();
-            });
+                int index = slot;
+                _claimButtons[slot].onClick.AddListener(() =>
+                {
+                    if (_missionDate == PartInventory.MissionDate) PartInventory.ClaimDaily(index);
+                    RefreshMissions();
+                });
+            }
+            return;
         }
 
-        foreach (PartShopCard card in _cards)
-            card.Initialize(this);
+        _card.Initialize(this);
+        if (_screen == Screen.Shop)
+        {
+            _shopShelf.Initialize(ShowPart);
+            _drawButton.onClick.AddListener(OpenDraw);
+            return;
+        }
+
+        for (int i = 0; i < _slots.Length; i++)
+        {
+            int slot = i;
+            _slots[i].Initialize(() => SelectSlot(slot));
+        }
     }
 
-    public void Open(Screen screen, bool showPilotName = true)
+    public void Open()
     {
-        _screen = screen;
-        _page = 0;
-        _draw = screen == Screen.Shop;
-        bool showMissions = screen == Screen.Missions;
-        bool manage = screen == Screen.Management;
-        if (showMissions) _title.text = "MISSIONS";
-        _catalog.SetActive(!showMissions);
-        _missions.SetActive(showMissions);
-        _slots.gameObject.SetActive(manage);
-        _pilotName.SetActive(manage && showPilotName);
-        _credits.gameObject.SetActive(true);
-        gameObject.SetActive(true);
-
-        if (showMissions)
+        if (_screen == Screen.Missions)
         {
             RefreshMissions();
             return;
         }
 
-        RefreshCatalog();
-    }
-
-    public void NextPage()
-    {
-        if (_screen == Screen.Shop)
+        _draw = _screen == Screen.Shop;
+        if (_screen == Screen.Management)
         {
-            if (_draw)
-                _draw = false;
-            else if (_page + 1 == PageCount)
+            for (int slot = 0; slot < _slots.Length; slot++)
             {
-                _draw = true;
-                _page = 0;
+                if (PartInventory.EquippedAt(slot).HasValue) continue;
+                _selectedSlot = slot;
+                break;
             }
-            else
-                _page++;
         }
-        else
-            _page = (_page + 1) % PageCount;
-        RefreshCatalog();
+
+        RefreshCatalog(resetShelf: true);
     }
 
-    public void Close()
+    public void PreviousPart() => Browse(-1);
+
+    public void NextPart() => Browse(1);
+
+    public void TogglePurchaseMode()
     {
-        gameObject.SetActive(false);
-        Closed?.Invoke();
+        _draw = !_draw;
+        _partIndex = 0;
+        RefreshCatalog(resetShelf: true);
+    }
+
+    private void OpenDraw()
+    {
+        if (!_draw || _parts.Count == 0 || PartInventory.Credits < PartInventory.DrawPrice) return;
+
+        GUIPartsPopUp modal = GUIPartsPopUp.Create(GUIPartsPopUp.Modal.Draw);
+        if (!modal) return;
+        Part[] offers = _parts.ToArray();
+        for (int i = offers.Length - 1; i > 0; i--)
+        {
+            int other = Random.Range(0, i + 1);
+            (offers[i], offers[other]) = (offers[other], offers[i]);
+        }
+
+        modal.Closed += () => RefreshCatalog();
+        modal.OpenDraw(offers, _offerVersion);
+    }
+
+    private void Browse(int direction)
+    {
+        ShowPart(_partIndex + direction);
+    }
+
+    private void ShowPart(int index)
+    {
+        if (index < 0 || index >= _parts.Count) return;
+
+        _partIndex = index;
+        DisplayPart();
     }
 
     public void SelectPart(Part part)
     {
         if (_screen == Screen.Management)
         {
-            PartInventory.ToggleEquip(part);
+            if (!PartInventory.EquipInSlot(_selectedSlot, part)) return;
         }
         else if (_screen == Screen.Shop)
         {
             // Ignore a second press on a card that just changed to another part.
-            if (Time.unscaledTime < _nextPurchaseTime ||
-                !PartInventory.Buy(part, _draw, _offerVersion)) return;
+            if (_draw || Time.unscaledTime < _nextPurchaseTime ||
+                !PartInventory.Buy(part, false, _offerVersion)) return;
             _nextPurchaseTime = Time.unscaledTime + 0.5f;
         }
         RefreshCatalog();
@@ -123,7 +149,6 @@ public class PartShop : MonoBehaviour
     private void RefreshMissions()
     {
         _missionDate = PartInventory.MissionDate;
-        RefreshCredits();
         for (int slot = 0; slot < PartInventory.DailyCount; slot++)
         {
             DailyMission mission = PartInventory.MissionAt(slot);
@@ -135,7 +160,7 @@ public class PartShop : MonoBehaviour
         }
     }
 
-    private void RefreshCatalog()
+    private void RefreshCatalog(bool resetShelf = false)
     {
         bool manage = _screen == Screen.Management;
         _offerVersion = PartInventory.OfferVersion;
@@ -148,46 +173,54 @@ public class PartShop : MonoBehaviour
                 _parts.Add(part);
         }
 
-        int price = _draw ? PartInventory.DrawPrice : PartInventory.DirectPrice;
-        _title.text = manage ? "MANAGE PARTS" : _draw ? "PART DRAW" : "DIRECT PURCHASE";
-        RefreshCredits();
-        if (manage)
-            _slots.text = $"SLOT 1  {SlotName(0)}    SLOT 2  {SlotName(1)}";
-        else
-            _credits.text += $"    {price} PER PART";
-
-        _page = Mathf.Min(_page, PageCount - 1);
-        _empty.gameObject.SetActive(_parts.Count == 0);
         _empty.text = manage ? "No parts owned" : "No parts available";
-        _catalogButton.gameObject.SetActive(manage ? PageCount > 1 : _parts.Count > 0);
-        if (manage)
-            _catalogPage.text = $"{_page + 1}/{PageCount}  >";
-        else if (_draw)
-            _catalogPage.text = $"DIRECT ({PartInventory.DirectPrice})  >";
-        else
-            _catalogPage.text = _page + 1 < PageCount
-                ? $"MORE  {_page + 1}/{PageCount}  >"
-                : $"DRAW ({PartInventory.DrawPrice})  >";
-
-        for (int i = 0; i < _cards.Length; i++)
+        _partIndex = Mathf.Clamp(_partIndex, 0, Mathf.Max(0, _parts.Count - 1));
+        if (!manage)
         {
-            int index = _page * _cards.Length + i;
-            bool visible = index < _parts.Count;
-            _cards[i].gameObject.SetActive(visible);
-            if (visible) _cards[i].Show(_parts[index], manage, price);
+            _purchaseModeLabel.text = _draw
+                ? $"DIRECT ({PartInventory.DirectPrice})"
+                : $"DRAW ({PartInventory.DrawPrice})";
+            _shopShelf.gameObject.SetActive(!_draw);
+            if (!_draw) _shopShelf.SetParts(_parts, resetShelf);
+            _drawButton.gameObject.SetActive(_draw && _parts.Count > 0);
+            _drawButton.interactable = PartInventory.Credits >= PartInventory.DrawPrice;
         }
+        DisplayPart();
     }
 
-    private static string SlotName(int slot)
+    private void DisplayPart()
     {
-        Part? part = PartInventory.EquippedAt(slot);
-        if (!part.HasValue) return "Empty";
-        Part equipped = part.Value;
-        return $"{PartInventory.Definition(equipped).Name} ({PartInventory.Remaining(equipped)} left)";
+        bool manage = _screen == Screen.Management;
+        if (manage)
+        {
+            for (int slot = 0; slot < _slots.Length; slot++)
+                _slots[slot].Show(PartInventory.EquippedAt(slot), slot == _selectedSlot);
+        }
+        else if (!_draw)
+        {
+            _shopShelf.HighlightPart(_partIndex);
+        }
+
+        bool hasPart = _parts.Count > 0;
+        _empty.gameObject.SetActive(!hasPart);
+        bool showCard = hasPart && (manage || !_draw);
+        _card.gameObject.SetActive(showCard);
+        if (manage)
+        {
+            bool canBrowse = _parts.Count > 1;
+            _previous.gameObject.SetActive(canBrowse);
+            _next.gameObject.SetActive(canBrowse);
+            _previous.interactable = _partIndex > 0;
+            _next.interactable = _partIndex + 1 < _parts.Count;
+        }
+
+        if (showCard)
+            _card.Show(_parts[_partIndex], manage, PartInventory.DirectPrice, _selectedSlot);
     }
 
-    private void RefreshCredits()
+    private void SelectSlot(int slot)
     {
-        _credits.text = $"CREDITS  {PartInventory.Credits}";
+        _selectedSlot = slot;
+        DisplayPart();
     }
 }
