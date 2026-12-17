@@ -111,7 +111,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: pause
+  m_Text: PAUSE
 --- !u!114 &4836976528640992124
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2631,7 +2631,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: continue
+  m_Text: CONTINUE
 --- !u!114 &7437538111807997126
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3206,6 +3206,10 @@ MonoBehaviour:
   _inforLine: {fileID: 6615488097771113334}
   _poolBudget: {fileID: 8717834889482359362}
   _pause: {fileID: 8423604095854840296}
+  _pauseButtonGraphic: {fileID: 2711921612546774632}
+  _pauseButtonRaycaster: {fileID: 7688533517202706184}
+  _pauseLabel: {fileID: 674602095635752395}
+  _pauseActions: {fileID: 6693716504796517585}
   _gameOver: {fileID: 7788139191707965191}
   _phaseController: {fileID: 3886947567896745963}
   _scoreView: {fileID: 8442466958071883560}
