@@ -16,7 +16,6 @@ public class GUIPlay : GUICustomFullScreen, IPlayground {
     private float _resumeTimeScale;
 
     public bool IsPlaying => _isPlaying && !_paused && isActiveAndEnabled;
-    protected TMP_FontAsset ScoreFont => _scoreView.font;
     protected GameObject ResultPanel => _gameOver;
 
     protected virtual string ScoreDisplay => Score.ToString("000000");

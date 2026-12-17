@@ -2,6 +2,10 @@
 using UnityEngine.UI;
 
 public class GUIScoringPlay : GUIPlay {
+    [SerializeField] private PartShot _turretShot;
+    [SerializeField] private RunPickup _healPickup;
+    [SerializeField] private RunPickup _doubleBallPickup;
+
     private const int StageGoal = 1500;
     private int _defeatedEnemies;
     private int _defeatedBosses;
@@ -25,10 +29,8 @@ public class GUIScoringPlay : GUIPlay {
 
     public void FireTurret(Vector3 position)
     {
-        var shot = new GameObject("Turret shot");
-        shot.transform.SetParent(transform, false);
-        shot.transform.position = position + Vector3.up * 0.5f;
-        shot.AddComponent<PartShot>().Initialize(this, ScoreFont);
+        var shot = Instantiate(_turretShot, position + Vector3.up * 0.5f, transform.rotation, transform);
+        shot.Initialize(this);
     }
 
     public void ReportEnemyDefeated(Vector3 position, bool boss)
@@ -43,11 +45,9 @@ public class GUIScoringPlay : GUIPlay {
         _defeatedEnemies++;
         if (_defeatedEnemies % 6 != 0) return;
 
-        bool heal = _defeatedEnemies % 12 == 0;
-        var item = new GameObject(heal ? "Heal" : "Double balls");
-        item.transform.SetParent(transform, false);
-        item.transform.position = position;
-        item.AddComponent<RunPickup>().Initialize(this, _player, ScoreFont, heal);
+        var prefab = _defeatedEnemies % 12 == 0 ? _healPickup : _doubleBallPickup;
+        var item = Instantiate(prefab, position, transform.rotation, transform);
+        item.Initialize(this, _player);
     }
 
 

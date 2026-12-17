@@ -3208,6 +3208,9 @@ MonoBehaviour:
   _gameOver: {fileID: 7788139191707965191}
   _phaseController: {fileID: 3886947567896745963}
   _scoreView: {fileID: 8442466958071883560}
+  _doubleBallPickup: {fileID: 100005, guid: f776aaaef5934eb9ae1ec2f445e4117c, type: 3}
+  _healPickup: {fileID: 100005, guid: d7061d4a3eca40b4aebb18c5dc63e6e0, type: 3}
+  _turretShot: {fileID: 100005, guid: a3d0e86d5b3840718a7cc4ea4963a747, type: 3}
 --- !u!4 &2532681559115404420 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5990927402382942216, guid: ae8e1366c9f49e44cb13dbb596770631,

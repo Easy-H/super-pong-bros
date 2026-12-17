@@ -71,15 +71,6 @@ public class PhaseController : MonoBehaviour, IQuestReward
         var boss = Instantiate(_bossPrefab, new Vector3(0f, 6f, 0f), Quaternion.identity, transform);
         _boss = boss.GetComponent<BossEnemy>();
         _boss.Defeated += OnBossDefeated;
-        var label = new GameObject("Queen Bee");
-        label.transform.SetParent(boss.transform, false);
-        label.transform.localPosition = new Vector3(0f, -0.35f, 0f);
-        var text = label.AddComponent<TMPro.TextMeshPro>();
-        text.text = "QUEEN BEE";
-        text.fontSize = 6f;
-        text.color = new Color(1f, 0.77f, 0.28f);
-        text.alignment = TMPro.TextAlignmentOptions.Center;
-        text.sortingOrder = 20;
     }
 
     private void OnBossDefeated()

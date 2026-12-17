@@ -1,4 +1,3 @@
-using TMPro;
 using UnityEngine;
 
 public class PartShot : MonoBehaviour
@@ -6,16 +5,9 @@ public class PartShot : MonoBehaviour
     private GUIPlay _play;
     private float _remaining = 2f;
 
-    public void Initialize(GUIPlay play, TMP_FontAsset font)
+    public void Initialize(GUIPlay play)
     {
         _play = play;
-        var label = gameObject.AddComponent<TextMeshPro>();
-        label.font = font;
-        label.text = "|";
-        label.fontSize = 6f;
-        label.alignment = TextAlignmentOptions.Center;
-        label.color = Color.cyan;
-        label.sortingOrder = 20;
     }
 
     private void Update()
